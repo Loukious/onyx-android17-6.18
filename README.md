@@ -1,5 +1,7 @@
 # Onyx — Android 17 / Linux 6.18
 
+Telegram: [Android ROM and kernel announcements](https://t.me/LoukiousAndroid)
+
 This repository contains the complete POCO F7 (Onyx/SM8735) module port and a
 reproducible GKI build recipe. It tracks Google's `android17-6.18-lts` branch
 and tracks the official **KernelSU Next `dev` branch through a verified source lock**.
