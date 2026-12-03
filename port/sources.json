@@ -5,8 +5,8 @@
     "branch": "common-android17-6.18"
   },
   "common": {
-    "revision": "c22205f6c5bc5c483d45ffd8d39340a505976a2a",
-    "kernel": "6.18.65",
+    "revision": "841e14e620234600bd125d0a860a7a8039446620",
+    "kernel": "6.18.66",
     "clang": "r596125",
     "rust": "1.91.1.p4",
     "kmi_generation": 6
