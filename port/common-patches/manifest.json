@@ -4,8 +4,8 @@
   "upstream": "https://lists.openwall.net/linux-kernel/2026/07/10/62",
   "files": {
     "BUILD.bazel": {
-      "before_sha256": "8fbcc888bb67fccc135f5141829deaa1091d32510843b88be640c5270c2adb6a",
-      "candidate_sha256": "fec4da185466756f138cb4e58d0b7eeb82b88810622d676dad4c3db8cfdcbba1"
+      "before_sha256": "89187b6ae386b0baddd34e2b885dd7c39b05a6126c670891347b619a2df3c053",
+      "candidate_sha256": "ec1282092a1f677ab06fe43d9f2fc34a831aeb6c15e504c63d0f4fb63c31ac9f"
     },
     "arch/arm64/configs/gki_defconfig": {
       "before_sha256": "9e78062ad6026ec7542ec243f427d7be8356ad0f4c5161c8428d9a7e442aad4f",
