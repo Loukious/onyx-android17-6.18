@@ -242,7 +242,7 @@
     },
     {
       "path": "patches/susfs-6.18.patch",
-      "sha256": "1faa920e6d9e8419e944b228b8f388a03e941117ec0a226ab15ac00dc28b0f7e"
+      "sha256": "b14a5b5b36533f0e3dd9611e3219062668184b7df7586ea828ba933312db574c"
     }
   ],
   "install_options": {

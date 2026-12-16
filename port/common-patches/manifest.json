@@ -8,8 +8,8 @@
       "candidate_sha256": "ec1282092a1f677ab06fe43d9f2fc34a831aeb6c15e504c63d0f4fb63c31ac9f"
     },
     "arch/arm64/configs/gki_defconfig": {
-      "before_sha256": "9e78062ad6026ec7542ec243f427d7be8356ad0f4c5161c8428d9a7e442aad4f",
-      "candidate_sha256": "ba59b13d1cce2c0297d5e71015d0e63730403ce32ddadfa2ee8f17bb2d0d7817"
+      "before_sha256": "887059725669bb5a8abe54386a3ed2d92438e94515b9132ce47f0883f4f10563",
+      "candidate_sha256": "44bd1a7f2438644b8217b8b470f5607248dda8d10843eca14ce790b676fa56e3"
     },
     "bazel/modules_private.bzl": {
       "before_sha256": "eaa3ec4c69c0cd90ee063afd080db3039ea576211eca964cbf96015969b69972",

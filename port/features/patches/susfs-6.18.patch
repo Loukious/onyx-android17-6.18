@@ -1489,12 +1489,12 @@ index 5d6dac7..aa4acec 100644
  	show_fd_locks(m, file, files);
  	if (seq_has_overflowed(m))
 diff --git a/fs/proc/task_mmu.c b/fs/proc/task_mmu.c
-index fd14639..600be11 100644
+index 6f95baccf8ee23613e5d1e56c7d4d0a9fefd8b5e..cb09e01de0bc85d3a0f0f4c52395549419b74eb7 100644
 --- a/fs/proc/task_mmu.c
 +++ b/fs/proc/task_mmu.c
-@@ -26,6 +26,9 @@
- #include <linux/overflow.h>
+@@ -27,6 +27,9 @@
  #include <linux/buildid.h>
+ #include <linux/ptshare.h>
  #include <trace/hooks/mm.h>
 +#if defined(CONFIG_KSU_SUSFS_SUS_KSTAT) || defined(CONFIG_KSU_SUSFS_SUS_MAP) || defined(CONFIG_KSU_SUSFS_OPEN_REDIRECT)
 +#include <linux/susfs_def.h>
@@ -1502,7 +1502,7 @@ index fd14639..600be11 100644
  
  #include <asm/elf.h>
  #include <asm/tlb.h>
-@@ -530,6 +533,14 @@ static void show_vma_header_prefix(struct seq_file *m,
+@@ -532,6 +535,14 @@ static void show_vma_header_prefix(struct seq_file *m,
  	seq_putc(m, ' ');
  }
  
@@ -1517,7 +1517,7 @@ index fd14639..600be11 100644
  static void
  show_map_vma(struct seq_file *m, struct vm_area_struct *vma)
  {
-@@ -543,10 +554,36 @@ show_map_vma(struct seq_file *m, struct vm_area_struct *vma)
+@@ -545,10 +556,36 @@ show_map_vma(struct seq_file *m, struct vm_area_struct *vma)
  
  	if (vma->vm_file) {
  		const struct inode *inode = file_user_inode(vma->vm_file);
@@ -1555,7 +1555,7 @@ index fd14639..600be11 100644
  	}
  
  	start = vma->vm_start;
-@@ -1546,6 +1583,13 @@ static int show_smap(struct seq_file *m, void *v)
+@@ -1562,6 +1599,13 @@ static int show_smap(struct seq_file *m, void *v)
  	struct vm_area_struct *vma = v;
  	struct mem_size_stats mss = {};
  
@@ -1569,7 +1569,7 @@ index fd14639..600be11 100644
  	if (!vma_data_pages(vma))
  		goto show_pad;
  
-@@ -1614,6 +1658,10 @@ static int show_smaps_rollup(struct seq_file *m, void *v)
+@@ -1630,6 +1674,10 @@ static int show_smaps_rollup(struct seq_file *m, void *v)
  			goto out_unlock;
  		}
  
@@ -1580,7 +1580,7 @@ index fd14639..600be11 100644
  		if (vma->vm_start < last_vma_end) {
  			/*
  			 * After retaking the lock, already reported VMA grew
-@@ -1626,6 +1674,9 @@ static int show_smaps_rollup(struct seq_file *m, void *v)
+@@ -1642,6 +1690,9 @@ static int show_smaps_rollup(struct seq_file *m, void *v)
  			/* Found next unreported VMA, start from its beginning */
  			smap_gather_stats(priv, vma, &mss);
  		}
@@ -1590,7 +1590,7 @@ index fd14639..600be11 100644
  		last_vma_end = vma->vm_end;
  
  		/*
-@@ -2462,6 +2513,9 @@ static ssize_t pagemap_read(struct file *file, char __user *buf,
+@@ -2487,6 +2538,9 @@ static ssize_t pagemap_read(struct file *file, char __user *buf,
  	while (count && (start_vaddr < end_vaddr)) {
  		int len;
  		unsigned long end;
@@ -1600,7 +1600,7 @@ index fd14639..600be11 100644
  
  		pm.pos = 0;
  		end = (start_vaddr + PAGEMAP_WALK_SIZE) & PAGEMAP_WALK_MASK;
-@@ -2471,7 +2525,15 @@ static ssize_t pagemap_read(struct file *file, char __user *buf,
+@@ -2496,7 +2550,15 @@ static ssize_t pagemap_read(struct file *file, char __user *buf,
  		ret = mmap_read_lock_killable(mm);
  		if (ret)
  			goto out_free;
