@@ -497,8 +497,11 @@ struct icnss_priv {
 	phys_addr_t mem_base_pa;
 	void __iomem *mem_base_va;
 	u32 mem_base_size;
+	phys_addr_t mapped_mem_base_pa;
+	u32 mapped_mem_base_size;
 	phys_addr_t mhi_state_info_pa;
 	void __iomem *mhi_state_info_va;
+	phys_addr_t mapped_mhi_state_info_pa;
 	u32 mhi_state_info_size;
 	struct iommu_domain *iommu_domain;
 	dma_addr_t smmu_iova_start;
@@ -578,6 +581,7 @@ struct icnss_priv {
 	char function_name[WLFW_FUNCTION_NAME_LEN + 1];
 	bool is_ssr;
 	bool smmu_s1_enable;
+	bool iommu_geometry;
 	struct kobject *icnss_kobject;
 	struct rproc *rproc;
 	atomic_t is_shutdown;
@@ -656,7 +660,9 @@ struct icnss_priv {
 	bool fw_direct_link_support;
 	bool is_audio_shared_iommu_group;
 	phys_addr_t fw_lpass_shared_mem;
+	phys_addr_t fw_lpass_shared_mem_pa;
 	size_t fw_lpass_shared_mem_size;
+	bool fw_lpass_shared_mem_mapped;
 	struct iommu_domain *audio_iommu_domain;
 	struct kobject *wifi_kobj;
 	struct wlfw_shared_mem_client_info_v01
