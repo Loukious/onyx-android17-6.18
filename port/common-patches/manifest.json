@@ -4,16 +4,16 @@
   "upstream": "https://lists.openwall.net/linux-kernel/2026/07/10/62",
   "files": {
     "BUILD.bazel": {
-      "before_sha256": "89187b6ae386b0baddd34e2b885dd7c39b05a6126c670891347b619a2df3c053",
-      "candidate_sha256": "ec1282092a1f677ab06fe43d9f2fc34a831aeb6c15e504c63d0f4fb63c31ac9f"
+      "before_sha256": "524bda07240d54f481e463e42b3bd6aa132b17204833ce22529cae9cc12982e3",
+      "candidate_sha256": "352becaf392a6f1b483de4e7ef5355b29715adcd169f397905d9ff8027780e0a"
     },
     "arch/arm64/configs/gki_defconfig": {
-      "before_sha256": "887059725669bb5a8abe54386a3ed2d92438e94515b9132ce47f0883f4f10563",
-      "candidate_sha256": "44bd1a7f2438644b8217b8b470f5607248dda8d10843eca14ce790b676fa56e3"
+      "before_sha256": "8a1a706a7530b8834c2952b0797d56540b9ed5013c60085cfc16af9103297e10",
+      "candidate_sha256": "6e844d60ba31aaee04c5cc73617bcbb17cf11c28075ca1e6485b296470026c0e"
     },
     "bazel/modules_private.bzl": {
-      "before_sha256": "eaa3ec4c69c0cd90ee063afd080db3039ea576211eca964cbf96015969b69972",
-      "candidate_sha256": "885f022b1834ca9158451526e082ee627dea9635489d0d114dbf985d3cc3bfe7"
+      "before_sha256": "284baa059c642d3b426e4667c25502270d2edaac7b61bec983d57e734a0bc3fb",
+      "candidate_sha256": "80e517168ad60d7e84d57434e2946b8c447608c12a29f9d594e716a5eab381d0"
     },
     "block/blk-core.c": {
       "before_sha256": "f3e80c2a7a1308ea5679fbfb2073434535d89e780538780016cb6013a26d0a93",
