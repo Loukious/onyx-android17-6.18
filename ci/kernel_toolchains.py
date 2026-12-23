@@ -11,13 +11,21 @@ CONFIGURATIONS = {
     ('r584948c', '1.91.1.p3', 5),
     ('r596125', '1.91.1.p3', 6),
     ('r596125', '1.91.1.p4', 6),
+    ('r596125', '1.91.1.p5', 6),
 }
 CLANG = '4a7d0a5e443c27d8f68fbd46abfab464e1355a69'
 RUST_P3 = 'a04f70c5179f23eff11c58cb480acee4afb1334b'
 RUST_P4 = '844e1621bcf67c25ceae15bdd3ddd698cbe8df7c'
-# Official LTS superproject cd02f01637ffad386976f463cfed0ebdd2216ec6
-# pins Common c29a11a6, this Clang and RUST_P4. The Rust update retains the
-# exact p3 directory, so an already upgraded lock must not be downgraded.
+RUST_P5 = 'bd37566402c8fca6bededdd4932cd33cc4baa3ab'
+RUST_REVISIONS = (RUST_P3, RUST_P4, RUST_P5)
+RUST_MIN_REVISION = {
+    '1.91.1.p3': RUST_P3,
+    '1.91.1.p4': RUST_P4,
+    '1.91.1.p5': RUST_P5,
+}
+# Official LTS superproject dcc7d8935047e3aef6a3f260a0001af00c0fa2ab
+# pins Common 8591b9b1, this Clang and RUST_P5. Each Rust update retains prior
+# patch directories (p3, p4), so an already upgraded lock must not be downgraded.
 COMPILERS = {
     'clang': {
         'name': 'platform/prebuilts/clang/host/linux-x86',
@@ -27,7 +35,7 @@ COMPILERS = {
     'rust': {
         'name': 'platform/prebuilts/rust-toolchain/linux-x86',
         'path': 'prebuilts/rust-toolchain/linux-x86',
-        'revisions': {RUST_P3, RUST_P4},
+        'revisions': set(RUST_REVISIONS),
     },
 }
 
@@ -123,8 +131,11 @@ def refresh(repo, revision, common, lock):
     rust = ET.fromstring(lock).find(
         "extend-project[@path='prebuilts/rust-toolchain/linux-x86']")
     current = rust.get('revision') if rust is not None else None
-    required = RUST_P4 if updated['rust'] == '1.91.1.p4' else current
-    # p3 works with both reviewed revisions; validate provenance even when the
-    # requested compiler is already available and no literal changes are needed.
+    minimum = RUST_MIN_REVISION[updated['rust']]
+    required = (max((current, minimum), key=RUST_REVISIONS.index)
+                if current in RUST_REVISIONS else minimum)
+    # Newer reviewed revisions retain older patch directories; validate provenance
+    # even when the requested compiler is already available and no literal changes
+    # are needed.
     lock = lock_revision(lock, COMPILERS['rust'], required)
     return updated, lock
