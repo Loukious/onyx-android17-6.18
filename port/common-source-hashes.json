@@ -116456,7 +116456,7 @@
     "executable": false
   },
   "bazel/modules_private.bzl": {
-    "sha256": "66f47cd31524eed6aa208da611eec176c6a1c00c95a00f64d865f7229f40c09b",
+    "sha256": "885f022b1834ca9158451526e082ee627dea9635489d0d114dbf985d3cc3bfe7",
     "executable": false
   },
   "bazel/test/BUILD.bazel": {

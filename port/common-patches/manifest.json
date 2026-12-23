@@ -1,6 +1,6 @@
 {
   "patch": "0006-required-common-fixes-with-native-wireless.patch",
-  "patch_sha256": "b94458711bbc461ecc9adfc8d1074baa8f9eda97af8ec1c1580e28e405cd2537",
+  "patch_sha256": "690e92fcd524bcf5f4058ea83072ab032be50e0c26b795608fd7a5a0fd458eda",
   "upstream": "https://lists.openwall.net/linux-kernel/2026/07/10/62",
   "files": {
     "BUILD.bazel": {
@@ -13,7 +13,7 @@
     },
     "bazel/modules_private.bzl": {
       "before_sha256": "eaa3ec4c69c0cd90ee063afd080db3039ea576211eca964cbf96015969b69972",
-      "candidate_sha256": "66f47cd31524eed6aa208da611eec176c6a1c00c95a00f64d865f7229f40c09b"
+      "candidate_sha256": "885f022b1834ca9158451526e082ee627dea9635489d0d114dbf985d3cc3bfe7"
     },
     "block/blk-core.c": {
       "before_sha256": "f3e80c2a7a1308ea5679fbfb2073434535d89e780538780016cb6013a26d0a93",

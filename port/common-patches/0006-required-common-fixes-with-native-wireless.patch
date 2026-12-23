@@ -97,32 +97,27 @@ diff --git a/arch/arm64/configs/gki_defconfig b/arch/arm64/configs/gki_defconfig
 diff --git a/bazel/modules_private.bzl b/bazel/modules_private.bzl
 --- a/bazel/modules_private.bzl
 +++ b/bazel/modules_private.bzl
-@@ -5,6 +5,8 @@
- This module contains a full list of kernel modules
+@@ -6,6 +6,8 @@ This module contains a full list of kernel modules
   compiled by GKI.
  """
-+
-+load("//onyx:native_modules.bzl", "NATIVE_WIRELESS_MODULES")
  
++load("//onyx:native_modules.bzl", "NATIVE_WIRELESS_MODULES")
++
  visibility("private")
  
-@@ -99,14 +101,54 @@
- _ARM64_GKI_MODULES_LIST = [
-     # keep sorted
-     "arch/arm64/geniezone/gzvm.ko",
+ _COMMON_GKI_MODULES_LIST = [
+@@ -106,7 +108,48 @@ _ARM64_GKI_MODULES_LIST = [
+     "drivers/hwtracing/coresight/coresight-replicator.ko",
+     "drivers/hwtracing/coresight/coresight-trbe.ko",
+     "drivers/perf/dwc_pcie_pmu.ko",
+-]
++] + [
 +    "crypto/camellia_generic.ko",
 +    "crypto/krb5/krb5.ko",
 +    "crypto/krb5enc.ko",
 +    "drivers/bluetooth/btintel.ko",
 +    "drivers/bluetooth/btrtl.ko",
 +    "drivers/bluetooth/btusb.ko",
-     "drivers/char/hw_random/cctrng.ko",
--    "drivers/hwtracing/coresight/coresight.ko",
-     "drivers/hwtracing/coresight/coresight-etm4x.ko",
-     "drivers/hwtracing/coresight/coresight-funnel.ko",
-     "drivers/hwtracing/coresight/coresight-replicator.ko",
-     "drivers/hwtracing/coresight/coresight-trbe.ko",
-+    "drivers/hwtracing/coresight/coresight.ko",
 +    "drivers/net/can/can327.ko",
 +    "drivers/net/can/usb/ems_usb.ko",
 +    "drivers/net/can/usb/esd_usb.ko",
@@ -137,8 +132,6 @@ diff --git a/bazel/modules_private.bzl b/bazel/modules_private.bzl
 +    "drivers/net/can/vxcan.ko",
 +    "drivers/net/usb/cdc_subset.ko",
 +    "drivers/net/usb/rndis_host.ko",
-     "drivers/perf/dwc_pcie_pmu.ko",
--]
 +    "drivers/usb/serial/ch341.ko",
 +    "drivers/usb/serial/cp210x.ko",
 +    "drivers/usb/serial/option.ko",
