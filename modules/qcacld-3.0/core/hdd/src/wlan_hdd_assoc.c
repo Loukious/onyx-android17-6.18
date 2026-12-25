@@ -38,6 +38,7 @@
 #include "wlan_hdd_p2p.h"
 #include "wlan_hdd_tdls.h"
 #include "sme_api.h"
+#include "wmi_unified_param.h"
 #include "wlan_hdd_hostapd.h"
 #include <wlan_hdd_green_ap.h>
 #include <wlan_hdd_ipa.h>
@@ -1483,6 +1484,138 @@ hdd_config_wds_repeater_mode(struct wlan_hdd_link_info *link_info,
 }
 #endif
 
+#ifdef FEATURE_WLAN_STA_4ADDR_SCHEME
+/**
+ * hdd_sta_drop_3addr_mcast() - Select the multicast copy a WDS station keeps
+ * @link_info: Link info pointer in HDD adapter
+ * @drop: true to drop group addressed (3 address) multicast frames
+ *
+ * A WDS AP sends every multicast frame twice to a 4 address station: once in a
+ * 4 address frame and once to the whole BSS. The BSS copy also echoes frames
+ * the station itself bridged, so it must not reach the bridge.
+ *
+ * Return: None
+ */
+static void hdd_sta_drop_3addr_mcast(struct wlan_hdd_link_info *link_info,
+				     bool drop)
+{
+	cdp_config_param_type vdev_param = {0};
+	ol_txrx_soc_handle soc = cds_get_context(QDF_MODULE_ID_SOC);
+
+	vdev_param.cdp_drop_3addr_mcast = drop;
+	if (cdp_txrx_set_vdev_param(soc, link_info->vdev_id,
+				    CDP_DROP_3ADDR_MCAST, vdev_param))
+		hdd_debug("vdev %d: failed to set 3 address multicast drop %d",
+			  link_info->vdev_id, drop);
+}
+
+/**
+ * hdd_sta_config_4addr() - Set the frame format used towards the AP
+ * @link_info: Link info pointer in HDD adapter
+ * @peer_addr: AP address on this link
+ * @enable: true for 4 address data frames, false for 3 address ones
+ *
+ * EAPOL frames stay in 3 address format, as in mac80211.
+ *
+ * Return: QDF_STATUS
+ */
+static QDF_STATUS hdd_sta_config_4addr(struct wlan_hdd_link_info *link_info,
+				       uint8_t *peer_addr, bool enable)
+{
+	QDF_STATUS status;
+
+	if (!enable)
+		hdd_sta_drop_3addr_mcast(link_info, false);
+
+	status = sme_set_peer_param(peer_addr, WMI_HOST_PEER_USE_4ADDR, enable,
+				    link_info->vdev_id);
+	if (QDF_IS_STATUS_ERROR(status)) {
+		hdd_err("vdev %d: failed to set 4 address mode %d for "
+			QDF_MAC_ADDR_FMT, link_info->vdev_id, enable,
+			QDF_MAC_ADDR_REF(peer_addr));
+		return status;
+	}
+
+	if (enable)
+		hdd_sta_drop_3addr_mcast(link_info, true);
+
+	hdd_nofl_info("vdev %d: 4 address mode %d for " QDF_MAC_ADDR_FMT,
+		      link_info->vdev_id, enable, QDF_MAC_ADDR_REF(peer_addr));
+
+	return QDF_STATUS_SUCCESS;
+}
+
+/**
+ * hdd_sta_apply_4addr() - Apply 4 address mode to a newly authorized AP peer
+ * @link_info: Link info pointer in HDD adapter
+ * @peer_addr: AP address on this link
+ *
+ * Return: None
+ */
+static void hdd_sta_apply_4addr(struct wlan_hdd_link_info *link_info,
+				uint8_t *peer_addr)
+{
+	struct hdd_adapter *adapter = link_info->adapter;
+
+	if (adapter->device_mode != QDF_STA_MODE || !adapter->wdev.use_4addr)
+		return;
+
+	/* Never discard multicast unless the AP peer accepted the mode */
+	if (QDF_IS_STATUS_ERROR(hdd_sta_config_4addr(link_info, peer_addr,
+						     true)))
+		hdd_sta_drop_3addr_mcast(link_info, false);
+}
+
+int hdd_sta_update_4addr(struct hdd_adapter *adapter, bool enable)
+{
+	struct wlan_hdd_link_info *link_info;
+	struct hdd_station_ctx *sta_ctx;
+	QDF_STATUS status = QDF_STATUS_SUCCESS;
+
+	hdd_adapter_for_each_active_link_info(adapter, link_info) {
+		if (hdd_cm_is_vdev_roaming(link_info))
+			return -EBUSY;
+	}
+
+	hdd_adapter_for_each_active_link_info(adapter, link_info) {
+		sta_ctx = WLAN_HDD_GET_STATION_CTX_PTR(link_info);
+		if (!hdd_cm_is_vdev_connected(link_info) ||
+		    !sta_ctx->conn_info.is_authenticated) {
+			/* Applied from hdd_change_peer_state() once authorized */
+			if (!enable)
+				hdd_sta_drop_3addr_mcast(link_info, false);
+			continue;
+		}
+
+		status = hdd_sta_config_4addr(link_info,
+					      sta_ctx->conn_info.bssid.bytes,
+					      enable);
+		if (QDF_IS_STATUS_ERROR(status))
+			break;
+	}
+
+	if (QDF_IS_STATUS_SUCCESS(status) || !enable)
+		return qdf_status_to_os_return(status);
+
+	/* Leave no link behind in a mode that cfg80211 does not record */
+	hdd_adapter_for_each_active_link_info(adapter, link_info) {
+		sta_ctx = WLAN_HDD_GET_STATION_CTX_PTR(link_info);
+		if (hdd_cm_is_vdev_connected(link_info) &&
+		    sta_ctx->conn_info.is_authenticated)
+			hdd_sta_config_4addr(link_info,
+					     sta_ctx->conn_info.bssid.bytes,
+					     false);
+	}
+
+	return qdf_status_to_os_return(status);
+}
+#else
+static inline void hdd_sta_apply_4addr(struct wlan_hdd_link_info *link_info,
+				       uint8_t *peer_addr)
+{
+}
+#endif
+
 QDF_STATUS hdd_change_peer_state(struct wlan_hdd_link_info *link_info,
 				 uint8_t *peer_mac,
 				 enum ol_txrx_peer_state sta_state)
@@ -1503,6 +1636,9 @@ QDF_STATUS hdd_change_peer_state(struct wlan_hdd_link_info *link_info,
 		    (wlan_mlme_get_wds_mode(hdd_ctx->psoc) ==
 		    WLAN_WDS_MODE_REPEATER))
 			hdd_config_wds_repeater_mode(link_info, peer_mac);
+
+		if (sta_state == OL_TXRX_PEER_STATE_AUTH)
+			hdd_sta_apply_4addr(link_info, peer_mac);
 
 		hdd_son_deliver_peer_authorize_event(link_info, peer_mac);
 		return QDF_STATUS_SUCCESS;
@@ -1528,6 +1664,8 @@ QDF_STATUS hdd_change_peer_state(struct wlan_hdd_link_info *link_info,
 		    (wlan_mlme_get_wds_mode(hdd_ctx->psoc) ==
 		    WLAN_WDS_MODE_REPEATER))
 			hdd_config_wds_repeater_mode(link_info, peer_mac);
+
+		hdd_sta_apply_4addr(link_info, peer_mac);
 
 		hdd_son_deliver_peer_authorize_event(link_info, peer_mac);
 	}

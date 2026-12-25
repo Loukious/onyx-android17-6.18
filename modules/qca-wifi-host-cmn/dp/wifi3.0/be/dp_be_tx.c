@@ -268,7 +268,12 @@ void dp_tx_process_mec_notify_be(struct dp_soc *soc, uint8_t *status)
 	uint8_t vdev_id;
 	uint32_t *htt_desc = (uint32_t *)status;
 
-	dp_assert_always_internal(soc->mec_fw_offload);
+	/*
+	 * Client chips report foreign source addresses too, for example when a
+	 * station is part of a bridge. The host keeps no echo table for them.
+	 */
+	if (!soc->mec_fw_offload)
+		return;
 
 	/*
 	 * Get vdev id from HTT status word in case of MEC

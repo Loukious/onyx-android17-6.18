@@ -977,6 +977,23 @@ done:
 		}
 
 		/*
+		 * The MPDU start TLV is valid for the first MSDU only. Group
+		 * addressed frames are never aggregated, so later MSDUs always
+		 * belong to a frame that was addressed to this station.
+		 */
+		if (qdf_unlikely(vdev->drop_3addr_mcast) &&
+		    qdf_nbuf_is_da_mcbc(nbuf) &&
+		    qdf_nbuf_is_rx_chfrag_start(nbuf) &&
+		    dp_rx_err_drop_3addr_mcast(vdev, rx_tlv_hdr)) {
+			DP_PEER_PER_PKT_STATS_INC(txrx_peer,
+						  rx.mcast_3addr_drop,
+						  1, link_id);
+			dp_rx_nbuf_free(nbuf);
+			nbuf = next;
+			continue;
+		}
+
+		/*
 		 * Drop non-EAPOL frames from unauthorized peer.
 		 */
 		if (qdf_likely(txrx_peer) &&

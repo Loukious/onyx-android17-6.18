@@ -968,7 +968,9 @@ dp_rx_err_drop_3addr_mcast(struct dp_vdev *vdev, uint8_t *rx_tlv_hdr)
 	if (vdev->opmode != wlan_op_mode_sta)
 		return false;
 
-	if (hal_rx_msdu_end_da_is_mcbc_get(soc->hal_soc, rx_tlv_hdr))
+	/* Keep the copy that the AP sent to this station in a 4 address frame */
+	if (hal_rx_msdu_end_da_is_mcbc_get(soc->hal_soc, rx_tlv_hdr) &&
+	    !hal_rx_get_mpdu_mac_ad4_valid(soc->hal_soc, rx_tlv_hdr))
 		return true;
 
 	return false;
