@@ -387,6 +387,20 @@ QDF_STATUS hdd_change_peer_state(struct wlan_hdd_link_info *link_info,
 				 uint8_t *peer_mac_addr,
 				 enum ol_txrx_peer_state sta_state);
 
+#ifdef FEATURE_WLAN_STA_4ADDR_SCHEME
+/**
+ * hdd_sta_update_4addr() - Change 4 address (WDS) mode of a station interface
+ * @adapter: HDD adapter of the station
+ * @enable: true to exchange 4 address data frames with the AP
+ *
+ * A connected station switches immediately. Otherwise the mode is applied when
+ * the next AP peer is authorized, including after roaming.
+ *
+ * Return: 0 on success, -EBUSY while roaming, or a negative errno
+ */
+int hdd_sta_update_4addr(struct hdd_adapter *adapter, bool enable);
+#endif
+
 /**
  * hdd_update_dp_vdev_flags() - update datapath vdev flags
  * @cbk_data: callback data

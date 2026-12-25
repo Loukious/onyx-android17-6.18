@@ -26384,6 +26384,15 @@ static int __wlan_hdd_cfg80211_change_iface(struct wiphy *wiphy,
 	if (errno)
 		return errno;
 
+#ifdef FEATURE_WLAN_STA_4ADDR_SCHEME
+	/* Changing only the address format must not restart the connection */
+	if (params && params->use_4addr != -1 &&
+	    type == NL80211_IFTYPE_STATION &&
+	    ndev->ieee80211_ptr->iftype == NL80211_IFTYPE_STATION &&
+	    adapter->device_mode == QDF_STA_MODE)
+		return hdd_sta_update_4addr(adapter, params->use_4addr);
+#endif
+
 	if (wlan_hdd_is_mon_concurrency())
 		return -EINVAL;
 
