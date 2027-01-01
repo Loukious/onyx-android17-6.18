@@ -1,10 +1,10 @@
 {
   "repository": "https://github.com/pershoot/KernelSU-Next.git",
   "branch": "dev-susfs",
-  "revision": "b3bff22ebd13ce71f589ecad6dd7bd48f458874d",
-  "tag": "v3.4.2",
-  "git_commit_count": 3784,
-  "version": 33784,
-  "sha256": "6d3a275cb92f929d7b53ca47cd781e863ab6ec0acc6c370f7e93c8a8aab554de",
-  "upstream_revision": "351b324813839d28ff2a81a2432fef21e4c04df0"
+  "revision": "cf82e4a3c4f5080588c4a50efc6b23b7d33e3ec1",
+  "tag": "v3.5.0",
+  "git_commit_count": 3809,
+  "version": 33809,
+  "sha256": "8622b065f8dfe14d30d7e5b3f9f87fb40488b38251d8c69d89b6f371bed36584",
+  "upstream_revision": "12a1fd1bb671198942e698df17183809c83e2b2b"
 }
