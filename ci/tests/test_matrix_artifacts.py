@@ -18,6 +18,8 @@ import test_release
 import test_variant_releases
 
 
+setUpModule = test_variant_releases.use_both_variants
+
 CONTEXT = {'source_revision': test_release.SOURCE, 'automation_revision': 'e' * 40,
            'kernelsu_revision': test_release.KSU, 'run_id': '123', 'run_attempt': '1'}
 
@@ -63,7 +65,7 @@ class MatrixArtifactTests(unittest.TestCase):
                     shutil.rmtree(inputs / matrix_artifacts.name('performance', CONTEXT))
                 else:
                     (inputs / 'unrelated-artifact').mkdir()
-                with self.assertRaisesRegex(ValueError, 'both current-run'):
+                with self.assertRaisesRegex(ValueError, 'every released variant'):
                     matrix_artifacts.collect(inputs, root / 'combined', source, CONTEXT)
                 self.assertFalse((root / 'combined').exists())
 

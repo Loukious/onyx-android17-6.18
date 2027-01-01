@@ -10,7 +10,7 @@ import subprocess
 import tarfile
 import tempfile
 
-from release_naming import VARIANTS
+from release_naming import RELEASE_VARIANTS, VARIANTS
 from verify_artifacts import digest, relative, verify
 
 SHARED = ('source_revision', 'automation_revision', 'kernelsu_revision', 'run_id', 'run_attempt')
@@ -64,9 +64,9 @@ def pack(workspace, output, source, variant, context):
 
 def collect(inputs, workspace, source, context):
     validate_context(context)
-    expected = {name(variant, context): variant for variant in VARIANTS}
+    expected = {name(variant, context): variant for variant in RELEASE_VARIANTS}
     if inputs.is_symlink() or {path.name for path in inputs.iterdir()} != set(expected):
-        raise ValueError('Exactly both current-run compiler artifacts are required')
+        raise ValueError('Exactly the current-run artifact of every released variant is required')
     records, roots = [], set()
     for folder, variant in expected.items():
         directory = inputs / folder
@@ -110,14 +110,14 @@ def collect(inputs, workspace, source, context):
                     or identity.get('common_revision') != pins['common']['revision']
                     or identity.get('kernel_release') != report['kernel_release']):
                 raise ValueError('Compiler receipt differs from its verified build')
-        # Both inputs pass the full source/configuration/ABI/hash verifier before
-        # either becomes visible to the existing exporter and installer builders.
+        # Every input passes the full source/configuration/ABI/hash verifier before
+        # anything becomes visible to the existing exporter and installer builders.
         assembled = staging / 'assembled'
         assembled.mkdir()
         for root in roots:
             shutil.move(str(staging / root), assembled / root)
         assembled.rename(output)
-    return {'variants': list(VARIANTS), **context}
+    return {'variants': list(RELEASE_VARIANTS), **context}
 
 
 if __name__ == '__main__':

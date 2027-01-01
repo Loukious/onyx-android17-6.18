@@ -244,8 +244,10 @@ def variant_release_notes(repository, identity):
     tag = f'gki-{version}-s{identity["source_revision"][:12]}-k{identity["kernelsu_revision"][:12]}'
     def download(name):
         return f'[{name}](https://github.com/{repository}/releases/download/{tag}/{quote(name, safe="")})'
-    notes = ('Onyx Android 17 / GKI 6.18 with **Balanced** and **Performance** kernels. '
-             'Each download includes modules built for that exact kernel.\n\n'
+    single = len(rows) == 1
+    notes = (('Onyx Android 17 / GKI 6.18. ' if single else 'Onyx Android 17 / GKI 6.18 with '
+              + ' and '.join(f'**{row["label"]}**' for row in rows) + ' kernels. ')
+             + 'Each download includes modules built for that exact kernel.\n\n'
              '| Variant | TCP default | Full recovery installer | SUSFS |\n'
              '| --- | --- | --- | --- |\n')
     for row in rows:
@@ -256,17 +258,17 @@ def variant_release_notes(repository, identity):
                  else download(downloads['susfs_module']) if downloads.get('susfs_module')
                  else 'unavailable')
         notes += f'| {row["label"]} | {tcp} | {full} | {susfs} |\n'
-    notes += '\nThe complete ' + download('release.json') + ' lists both variants, features and checksums.\n'
+    notes += '\nThe complete ' + download('release.json') + (' lists its features and checksums.\n' if single else ' lists both variants, features and checksums.\n')
     for row in rows:
         notes += f'\n<details>\n<summary>{row["label"]}: features and tuning</summary>\n\n'
         notes += f'Kernel: `{row["kernel_release"]}`. ROM archive: ' + download(row['downloads']['rom_integration']) + '.\n\n'
         notes += ', '.join(row['features']) + '.\n\n'
         notes += '```json\n' + json.dumps(row['profile'], indent=2, sort_keys=True) + '\n```\n\n</details>\n'
-    notes += ('\nUse one variant’s matched kernel and modules together. The full recovery ZIP supports '
+    notes += ('\nUse ' + ('the' if single else 'one variant’s') + ' matched kernel and modules together. The full recovery ZIP supports '
               'the existing compatible Onyx ROM layouts and reviewed 6.6 migration, retaining ROM ramdisks '
               'and applying the existing backup/readback/rollback checks. Kernel-only AnyKernel3 ZIPs '
               'require modules already matching the target variant.\n\n'
-              'Both profiles passed source replay, complete module inventory, import CRC, configuration, '
+              + ('The build' if single else 'Both profiles') + ' passed source replay, complete module inventory, import CRC, configuration, '
               'feature build gates, hashes and device-tree verification. Feature build gates do not '
               'establish on-device performance, container, root-hiding or USB behavior. '
               '`release.json` contains the variants array, exact shared build revisions, download names '
@@ -277,7 +279,7 @@ def variant_release_notes(repository, identity):
               f'- Verified build: https://github.com/{repository}/actions/runs/{identity["run_id"]} '
               f'(attempt {identity["run_attempt"]})\n')
     if all(variant_assets.susfs_builtin(row) for row in rows):
-        notes += ('\nSUSFS is built into both kernels; no matching SUSFS loader addon is required. '
+        notes += ('\nSUSFS is built into the kernel; no matching SUSFS loader addon is required. '
                   '[SUSFS userspace settings](https://github.com/sidex15/susfs4ksu-module) '
                   'can configure the built-in features. ')
     else:
@@ -380,7 +382,7 @@ def publish(repository, bundle, source_root, source, kernel, kernelsu, run_id, a
                                automation_revision=build_run.get('head_sha') if asset_format(supplied) == 3 else None)
     if asset_format(identity) == 3 and any(not row.get('installers') or not row.get('full_recovery')
                                            for row in variant_assets.rows(identity)):
-        raise ValueError('Both variants require all matched installers before publication')
+        raise ValueError('Every variant requires all matched installers before publication')
     accepted = api(prefix + '/git/ref/heads/' + TRACK['source_branch'])['object']['sha']
     if accepted != source:
         # Accepted source can advance while the full build is running.

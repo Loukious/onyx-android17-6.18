@@ -20,10 +20,9 @@ class CachedWorkflowTests(unittest.TestCase):
         self.assertNotIn('ci/post_status.py', WORKFLOW)
         self.assertNotIn('ci/publish_release.py', WORKFLOW)
 
-    def test_compilers_share_resolved_pins_and_use_two_independent_runners(self):
+    def test_compiler_uses_resolved_pins_on_its_own_runner(self):
         compile = job('compile')
-        self.assertIn('variant: [balanced, performance]', compile)
-        self.assertIn('max-parallel: 2', compile)
+        self.assertIn('variant: [balanced]', compile)
         self.assertIn('fail-fast: false', compile)
         self.assertIn('ref: ${{ needs.resolve.outputs.source_revision }}', compile)
         self.assertIn('ref: ${{ needs.resolve.outputs.automation_revision }}', compile)

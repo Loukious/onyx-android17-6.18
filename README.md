@@ -5,23 +5,26 @@ reproducible GKI build recipe. It tracks Google's `android17-6.18-lts` branch
 and tracks the official **KernelSU Next `dev` branch**, freezing its exact source
 revision in the committed build lock.
 
-Feature-enabled source builds produce **Balanced** and **Performance** variants
-from the same committed GKI, KernelSU and feature inputs. Each variant has a
-distinct kernel release and its own matching modules, recovery installer,
-AnyKernel3 ZIP, Wi-Fi modules and SUSFS KernelSU addon. Public download filenames
-start with `Onyx-Balanced-` or `Onyx-Performance-`; select one variant and use its
-matched outputs together. The complete recovery installer handles profile
-switches; the kernel-only ZIP requires modules already matching its target.
+Releases contain one kernel, **Balanced**, with its own matching modules, recovery
+installer, AnyKernel3 ZIP and Wi-Fi modules. Public download filenames start with
+`Onyx-Balanced-`; use the files of one release together. Releases up to
+2027-01-01 also carried a **Performance** kernel. It changed small memory, caching
+and network defaults rather than CPU or GPU clocks, and is no longer published.
+Its main network setting, BBRv3, is built into Balanced and can be selected with
+`sysctl -w net.ipv4.tcp_congestion_control=bbr3`. To move from Performance to
+Balanced, use the complete recovery installer, which replaces the modules too; the
+kernel-only ZIP requires modules already matching its target. The source recipe can
+still build Performance locally with `port/build.py --variant performance`.
 Format 3 kernel-only installers require the same existing profile and compare
 every discovered DLKM and early vendor-ramdisk module against the target build's
 SHA-256 inventory. Matching import CRCs alone do not pass this check.
 
-Release asset format 3 records both choices in `release.json`'s `variants` array,
+Release asset format 3 describes the kernel in `release.json`'s `variants` array,
 including feature/profile metadata, download names and per-variant checksums.
-Publication waits for both complete builds and installer sets to pass verification.
-Earlier format 1 and 2 releases remain supported by the recovery workflow.
+Publication waits for the complete build and its installers to pass verification.
+Earlier format 1, 2 and two-variant releases remain supported by the recovery workflow.
 New variant downloads include their build-start date and time in UTC, for example
-`Onyx-Performance-GKI-6.18-AnyKernel3-20261124-162430UTC.zip`. The same timestamp
+`Onyx-Balanced-GKI-6.18-AnyKernel3-20261124-162430UTC.zip`. The same timestamp
 names that variant's recovery ZIP, modules, ROM archive and diagnostic files.
 `release.json` records the timestamp and exact download names; older releases
 retain their original filenames.
@@ -122,13 +125,12 @@ require changed inputs. Manual workflow runs remain available for source repairs
 The tracker freezes the selected KernelSU Next dev revision in the source lock;
 all runners use that exact revision even if dev advances during compilation.
 
-Feature builds first resolve the source, CI and KernelSU commits once, then run
-Balanced and Performance concurrently on separate `ubuntu-24.04` GitHub-hosted
-runners (`max-parallel: 2`, `fail-fast: false`). Each runner builds one kernel
+Feature builds first resolve the source, CI and KernelSU commits once, then compile
+Balanced on its own `ubuntu-24.04` GitHub-hosted runner, which builds the kernel
 and its matching modules. Its verified archive is bound to the same source and
 CI commits, KernelSU lock, workflow run and attempt. The final `build` job
-requires both compiler jobs to succeed, independently rechecks both downloaded
-archives, then assembles the complete installers and combined release bundle.
+requires the compiler job to succeed, independently rechecks the downloaded
+archive, then assembles the complete installers and release bundle.
 Missing, mixed or stale compiler outputs cannot produce a release. The existing
 release-recovery workflow still consumes that complete attempt-specific bundle.
 
@@ -325,9 +327,9 @@ tracker supplies them to identify exact detected inputs and suppress duplicates.
 ## Cached workflow
 
 The automatic `build.yml` workflow uses bounded compiler and pinned dependency
-caches for both Balanced and Performance, on separate runners. The upstream
+caches for the Balanced compiler runner. The upstream
 tracker dispatches this workflow for new kernel or KernelSU inputs; publication
-still waits for both matched variant bundles and the full release checks.
+still waits for the matched bundle and the full release checks.
 
 The separate **Cached Android 17 6.18 variant builds** workflow remains available
 for manual cache validation with the same compile steps. It exports verified
@@ -335,7 +337,7 @@ installer bundles without publishing releases or changing tracker status. Its
 running jobs remain independent of the automatic release workflow.
 
 Compiler results use separate content-addressed ccache stores, with a default
-3 GiB ceiling for each variant and automatic LRU cleanup at 2.75 GiB. This
+3 GiB ceiling and automatic LRU cleanup at 2.75 GiB. This
 preserves Kleaf sandbox builds and avoids duplicating its large local Kbuild
 output directories. Ccache hashes the compiler, source, included/generated
 headers and flags; config, variant, diagnostic mode and toolchain compatibility
@@ -344,8 +346,7 @@ unchanged compilations. Rust, linking, patch replay and all source/artifact/KMI
 checks still run.
 
 Pinned dependency caches store Git objects, not duplicate toolchain working
-trees: 2.5 GiB for toolchains and 1 GiB for sources by default, shared across both
-variants. Exact locked revisions, SHA-256 file checksums and Git connectivity
+trees: 2.5 GiB for toolchains and 1 GiB for sources by default. Exact locked revisions, SHA-256 file checksums and Git connectivity
 are checked before using them as `repo --reference` inputs. The largest useful
 downloads are retained first; repositories that do not fit are omitted whole
 and fetched normally. At these defaults the full Rust repository may not fit
@@ -356,8 +357,8 @@ revisions, are also fetched normally. Their shallow boundaries belong to each
 checkout and cannot be combined safely in a reference repository. The Balanced
 job runs a real `repo --reference` regression check with two shared revision pins.
 
-The dispatch inputs make each limit configurable and check that **both** compiler
-stores plus dependencies fit the declared repository budget, reserving 512 MiB
+The dispatch inputs make each limit configurable and check that two compiler
+stores (the current and the previous generation) plus dependencies fit the declared repository budget, reserving 512 MiB
 for overhead. The default allocation is 9.5 GiB under GitHub's default 10 GiB
 repository cache budget. Increasing the budget input does not change GitHub's
 storage policy or billing; use it only to describe a larger budget already

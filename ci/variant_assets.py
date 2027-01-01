@@ -1,6 +1,6 @@
 """Matched variant bundle identities and unique public download filenames."""
 import re
-from release_naming import VARIANT_ASSET_FORMAT, VARIANTS, archive_name, variant_filename, timestamp_options
+from release_naming import RELEASE_VARIANTS, VARIANT_ASSET_FORMAT, VARIANTS, archive_name, variant_filename, timestamp_options
 
 
 SHARED = ('source_revision', 'common_revision', 'kernelsu_revision', 'run_id', 'run_attempt',
@@ -38,10 +38,10 @@ def rows(identity):
     if not isinstance(identity.get('automation_revision'), str) or not re.fullmatch('[0-9a-f]{40}', identity['automation_revision']):
         raise ValueError('Variant releases require the exact CI automation revision')
     values = identity.get('variants')
-    if (not isinstance(values, list) or len(values) != len(VARIANTS)
+    if (not isinstance(values, list)
             or any(not isinstance(value, dict) for value in values)
-            or [value.get('id') for value in values] != list(VARIANTS)):
-        raise ValueError('Release requires exactly balanced and performance variants')
+            or [value.get('id') for value in values] not in (list(RELEASE_VARIANTS), list(VARIANTS))):
+        raise ValueError('Release requires the balanced variant, or both variants of an older release')
     releases, roots = set(), set()
     for value in values:
         if value.get('asset_format') != VARIANT_ASSET_FORMAT:

@@ -8,7 +8,10 @@ import re
 
 ASSET_FORMAT = 2
 VARIANT_ASSET_FORMAT = 3
+# Known identities. Releases up to 2027-01-01 carried both and can still be recovered.
 VARIANTS = ('balanced', 'performance')
+# What CI compiles and publishes now.
+RELEASE_VARIANTS = ('balanced',)
 
 
 def asset_format(identity):
@@ -110,5 +113,7 @@ def release_title(identity):
         date = datetime.strptime(identity['artifact_root'][:15], '%Y%m%dT%H%M%S').strftime('%Y-%m-%d')
     except (KeyError, ValueError, TypeError):
         date = f'build {identity["run_id"]}.{identity["run_attempt"]}'
-    suffix = ' / Balanced + Performance' if asset_format(identity) == VARIANT_ASSET_FORMAT else ''
+    suffix = ''
+    if asset_format(identity) == VARIANT_ASSET_FORMAT:
+        suffix = ' / ' + ' + '.join(row['label'] for row in identity['variants'])
     return 'Onyx GKI 6.18 / KernelSU Next' + suffix + ' — ' + date

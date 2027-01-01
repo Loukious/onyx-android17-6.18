@@ -10,7 +10,7 @@ import subprocess
 import tarfile
 
 from verify_artifacts import digest, verify, inventory_summary
-from release_naming import ASSET_FORMAT, VARIANT_ASSET_FORMAT, VARIANTS, archive_name, artifact_name, write_checksums, build_timestamp, timestamp_options
+from release_naming import ASSET_FORMAT, RELEASE_VARIANTS, VARIANT_ASSET_FORMAT, archive_name, artifact_name, write_checksums, build_timestamp, timestamp_options
 import variant_assets
 
 
@@ -20,15 +20,15 @@ def export_variants(builds, output, source_root, source_revision, run_id, run_at
         report, pins, count = verify(artifact, source_root)
         variant = report.get('variant', {})
         identifier = variant.get('id')
-        if identifier not in VARIANTS or identifier in verified:
+        if identifier not in RELEASE_VARIANTS or identifier in verified:
             raise ValueError('Expected one verified build of each kernel variant')
         verified[identifier] = artifact, report, pins, count
-    if set(verified) != set(VARIANTS):
-        raise ValueError('Both balanced and performance builds are required before export')
-    first = verified[VARIANTS[0]][1]
+    if set(verified) != set(RELEASE_VARIANTS):
+        raise ValueError('Every released kernel variant is required before export')
+    first = verified[RELEASE_VARIANTS[0]][1]
     if not isinstance(first.get('automation_revision'), str) or not re.fullmatch('[0-9a-f]{40}', first['automation_revision']):
         raise ValueError('Variant exports require the exact CI automation revision')
-    common = verified[VARIANTS[0]][2]['common']['revision']
+    common = verified[RELEASE_VARIANTS[0]][2]['common']['revision']
     identity = {'source_revision': source_revision, 'common_revision': common,
                 'kernelsu_revision': first['kernelsu_next']['revision'],
                 'run_id': str(run_id), 'run_attempt': str(run_attempt),
@@ -46,7 +46,7 @@ def export_variants(builds, output, source_root, source_revision, run_id, run_at
                 or report.get('automation_revision') != first.get('automation_revision')):
             raise ValueError('Variant builds use different immutable input revisions')
     output.mkdir(parents=True, exist_ok=False)
-    for identifier in VARIANTS:
+    for identifier in RELEASE_VARIANTS:
         artifact, report, pins, count = verified[identifier]
         row = {key: identity[key] for key in variant_assets.SHARED if key in identity}
         row.update(report['variant'])

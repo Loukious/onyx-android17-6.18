@@ -15,6 +15,9 @@ import variant_assets
 import test_variant_releases
 
 
+setUpModule = test_variant_releases.use_both_variants
+
+
 class ReleaseTimestamps(unittest.TestCase):
     def test_export_binds_downloads_to_real_build_time_and_rejects_relabeling(self):
         with tempfile.TemporaryDirectory() as temporary:

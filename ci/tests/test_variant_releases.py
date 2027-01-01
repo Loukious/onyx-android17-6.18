@@ -1,3 +1,4 @@
+import contextlib
 import copy
 from contextlib import nullcontext
 import hashlib
@@ -18,6 +19,7 @@ import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import export_artifacts
 import installer_assets
+import matrix_artifacts
 import publish_release
 import recover_release
 import release_naming
@@ -28,6 +30,23 @@ import test_extra_installers
 import test_automation
 import refresh_recipe
 import snapshot_common
+
+
+@contextlib.contextmanager
+def both_variants():
+    """Release both variants, as CI did until 2027-01-01, to cover multi-variant bundles."""
+    with patch.object(export_artifacts, 'RELEASE_VARIANTS', release_naming.VARIANTS), \
+            patch.object(matrix_artifacts, 'RELEASE_VARIANTS', release_naming.VARIANTS):
+        yield
+
+
+def use_both_variants():
+    context = both_variants()
+    context.__enter__()
+    unittest.addModuleCleanup(context.__exit__, None, None, None)
+
+
+setUpModule = use_both_variants
 
 
 def rehash(artifact, report):
@@ -208,7 +227,7 @@ class VariantReleaseTests(unittest.TestCase):
                 self.assertIn('internal_wifi', downloads)
                 self.assertIn('external_wifi', downloads)
             notes = publish_release.release_notes('owner/repo', identity)
-            self.assertIn('SUSFS is built into both kernels', notes)
+            self.assertIn('SUSFS is built into the kernel', notes)
             self.assertNotIn('SUSFS-KSU-Module.zip', notes)
 
     def test_builtin_installer_inventory_accepts_three_archives_and_rejects_incomplete_or_stale_sets(self):
@@ -258,7 +277,7 @@ class VariantReleaseTests(unittest.TestCase):
             with patch.object(publish_release, 'api', side_effect=[
                     {'head_branch': 'ci', 'path': '.github/workflows/build.yml', 'head_sha': 'e' * 40},
                     {'jobs': [{'name': 'build', 'conclusion': 'success'}]}]) as api:
-                with self.assertRaisesRegex(ValueError, 'Both variants require'):
+                with self.assertRaisesRegex(ValueError, 'Every variant requires'):
                     publish_release.publish('owner/repo', bundle, source, test_release.SOURCE,
                                             test_release.KERNEL, test_release.KSU, '123', '1')
             self.assertEqual(api.call_count, 2)

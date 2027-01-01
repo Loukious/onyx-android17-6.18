@@ -96,9 +96,8 @@ jobs:
     timeout-minutes: 360
     strategy:
       fail-fast: false
-      max-parallel: 2
       matrix:
-        variant: [balanced, performance]
+        variant: [balanced]
     steps:
       - name: Checkout pinned CI automation
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -374,14 +373,14 @@ jobs:
           fi
           python3 source/port/build.py "$RUNNER_TEMP/konoha-workspace" \
             --jobs "$KONOHA_BUILD_JOBS" --memory-mb "$KONOHA_BUILD_MEMORY_MB" "${flags[@]}"
-      - name: Download both current-run compiler artifacts
+      - name: Download the current-run compiler artifact
         if: needs.resolve.outputs.feature_variants == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: Onyx-GKI-Input-*-${{ github.run_id }}-${{ github.run_attempt }}
           path: compiler-inputs
           merge-multiple: false
-      - name: Reverify and collect both pinned compiler outputs
+      - name: Reverify and collect the pinned compiler output
         if: needs.resolve.outputs.feature_variants == 'true'
         env:
           SOURCE_REVISION: ${{ needs.resolve.outputs.source_revision }}
@@ -391,7 +390,7 @@ jobs:
           python3 ci/matrix_artifacts.py collect compiler-inputs "$RUNNER_TEMP/konoha-workspace" \
             --source-revision "$SOURCE_REVISION" --automation-revision "$CI_REVISION" \
             --kernelsu-revision "$KERNELSU_REVISION"
-      - name: Verify both variants and export their complete matched bundles
+      - name: Verify the variant and export its complete matched bundle
         id: export
         run: python3 ci/export_artifacts.py "$RUNNER_TEMP/konoha-workspace" artifacts
       - name: Package verified AnyKernel and WLAN installers

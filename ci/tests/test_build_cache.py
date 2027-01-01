@@ -95,7 +95,7 @@ class BuildCache(unittest.TestCase):
         feature = workflow.split('      - name: Build the selected matched kernel', 1)[1].split(
             '      - name: Verify and archive the compiler output', 1)[0]
         legacy = workflow.split('      - name: Build legacy kernel and modules', 1)[1].split(
-            '      - name: Download both current-run', 1)[0]
+            '      - name: Download the current-run', 1)[0]
         required = 30 * 1024**3
         for variant, supported, diagnostic, available in [
                 ('balanced', True, False, required), ('performance', True, True, required * 2),
