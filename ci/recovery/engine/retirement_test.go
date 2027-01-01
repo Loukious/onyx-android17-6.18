@@ -248,7 +248,7 @@ func TestBuiltinSUSFSRetirementRebuildsAnEROFSVendorImage(t *testing.T) {
 		t.Fatalf("independent AVB fixture: %v: %s", err, out)
 	}
 	updated := filepath.Join(root, "vendor_dlkm.img")
-	if err := p.rebuildDLKM(tools, "vendor_dlkm", original, updated, filepath.Join(root, "rebuild")); err != nil {
+	if err := p.rebuildDLKM(tools, "vendor_dlkm", original, updated, filepath.Join(root, "rebuild"), false); err != nil {
 		t.Fatal(err)
 	}
 	if out, err := exec.Command("python3", avbtool, "verify_image", "--image", updated).CombinedOutput(); err != nil {

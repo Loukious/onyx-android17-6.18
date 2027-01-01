@@ -58,6 +58,8 @@ type kernelPackage struct {
 	RetiredFeatures map[string][]string     `json:"-"`
 	VendorRecovery  bool                    `json:"-"`
 	RecoveryModules string                  `json:"-"`
+	Omitted         []string                `json:"-"`
+	omit            map[string]bool
 }
 
 var moduleName = regexp.MustCompile(`^[a-zA-Z0-9_]+$`)
@@ -213,6 +215,29 @@ type moduleDirectory struct {
 	Sources map[string]string
 }
 
+// Modules that can stay out of a vendor_dlkm too small for the whole catalog.
+// kheaders only supplies build headers. The next step is every generic module
+// the installed ROM does not itself ship there; device drivers never qualify.
+// Hard dependencies and ROM load lists still bring a module back.
+func (p *kernelPackage) optionalModules(step int, installed []string) map[string]bool {
+	optional := make(map[string]bool)
+	if p.Modules["kheaders"].Kind == "gki" {
+		optional["kheaders"] = true
+	}
+	if step > 1 {
+		present := make(map[string]bool)
+		for _, file := range installed {
+			present[normalizeModule(file)] = true
+		}
+		for name, module := range p.Modules {
+			if module.Kind == "gki" && !present[name] {
+				optional[name] = true
+			}
+		}
+	}
+	return optional
+}
+
 func (p *kernelPackage) moduleFiles(role string, old moduleDirectory, work string) (map[string]string, error) {
 	if err := p.validateRetiredModules(); err != nil {
 		return nil, err
@@ -249,6 +274,9 @@ func (p *kernelPackage) moduleFiles(role string, old moduleDirectory, work strin
 				return nil, fmt.Errorf("%s requires module %s absent from this kernel; ROM is not compatible: %w", role, file, err)
 			}
 			retired[name] = true
+			continue
+		}
+		if role == "vendor_dlkm" && p.omit[name] {
 			continue
 		}
 		roots[name] = true
@@ -317,10 +345,15 @@ func (p *kernelPackage) moduleFiles(role string, old moduleDirectory, work strin
 		// Keep a complete matching module set available even when another ROM
 		// dedicates a much smaller system_dlkm partition to its original modules.
 		for name := range p.Modules {
-			roots[name] = true
+			if !p.omit[name] {
+				roots[name] = true
+			}
 		}
 		if p.Loading == nil {
 			for _, name := range p.NativeAdditions {
+				if p.omit[name] {
+					continue
+				}
 				roots[name] = true
 				additions = append(additions, name)
 			}
@@ -336,7 +369,9 @@ func (p *kernelPackage) moduleFiles(role string, old moduleDirectory, work strin
 			for _, partition := range group.Ship {
 				if partition == role {
 					for _, file := range group.Modules {
-						roots[normalizeModule(file)] = true
+						if name := normalizeModule(file); role != "vendor_dlkm" || !p.omit[name] {
+							roots[name] = true
+						}
 					}
 				}
 			}
@@ -352,6 +387,9 @@ func (p *kernelPackage) moduleFiles(role string, old moduleDirectory, work strin
 					if target == file {
 						for _, entry := range group.Modules {
 							name := normalizeModule(entry)
+							if role == "vendor_dlkm" && p.omit[name] {
+								continue
+							}
 							if !builtins[name] && !requested[name] {
 								explicit = append(explicit, name)
 								requested[name] = true

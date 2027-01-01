@@ -173,6 +173,22 @@ func makeHashTree(file *os.File, size, block uint64, algorithm string, salt []by
 // Rebuild local image metadata. The installer must separately enforce the
 // existing unlocked/disabled-verification prerequisite before using NONE.
 func writeAVB(source, target, partition string) error {
+	return writeAVBSized(source, target, partition, false)
+}
+
+// A capacity error reports exact sizes so callers can adapt or explain it.
+type capacityError struct {
+	Partition        string
+	Needed, Capacity uint64
+}
+
+func (e *capacityError) Error() string {
+	return fmt.Sprintf("rebuilt %s needs %d bytes but the partition has %d (%d short)", e.Partition, e.Needed, e.Capacity, e.Needed-e.Capacity)
+}
+
+// resize selects an image capacity from its contents instead of the installed
+// partition. Only a slot installation can use it, with newly allocated storage.
+func writeAVBSized(source, target, partition string, resize bool) error {
 	original, err := readAVB(source)
 	if err != nil {
 		return err
@@ -186,9 +202,10 @@ func writeAVB(source, target, partition string) error {
 	if err != nil {
 		return err
 	}
-	if !info.Mode().IsRegular() || info.Size() <= 0 || info.Size() >= original.Capacity-4096 {
-		return fmt.Errorf("rebuilt %s image exceeds partition capacity", partition)
+	if !info.Mode().IsRegular() || info.Size() <= 0 {
+		return fmt.Errorf("rebuilt %s image is empty", partition)
 	}
+	capacity := original.Capacity
 	payloadSize := uint64(info.Size())
 	var descriptors []byte
 	var tree []byte
@@ -263,8 +280,12 @@ func writeAVB(source, target, partition string) error {
 	metadata := append(header, descriptors...)
 	metadata = append(metadata, make([]byte, 256+auxSize-uint64(len(metadata)))...)
 	metaOffset := aligned(payloadSize+uint64(len(tree)), 4096)
-	if metaOffset+uint64(len(metadata)) > uint64(original.Capacity-4096) {
-		return fmt.Errorf("rebuilt %s image and AVB metadata exceed partition capacity", partition)
+	needed := aligned(metaOffset+uint64(len(metadata)), 4096) + 4096
+	if resize {
+		capacity = int64(aligned(needed, partitionGrain))
+	}
+	if needed > uint64(capacity) {
+		return &capacityError{partition, needed, uint64(capacity)}
 	}
 	if len(tree) != 0 {
 		if _, err = output.WriteAt(tree, int64(payloadSize)); err != nil {
@@ -280,10 +301,10 @@ func writeAVB(source, target, partition string) error {
 	be.PutUint64(footer[12:], uint64(info.Size()))
 	be.PutUint64(footer[20:], metaOffset)
 	be.PutUint64(footer[28:], uint64(len(metadata)))
-	if err = output.Truncate(original.Capacity); err != nil {
+	if err = output.Truncate(capacity); err != nil {
 		return err
 	}
-	if _, err = output.WriteAt(footer, original.Capacity-64); err != nil {
+	if _, err = output.WriteAt(footer, capacity-64); err != nil {
 		return err
 	}
 	if err = output.Sync(); err != nil {
@@ -293,7 +314,7 @@ func writeAVB(source, target, partition string) error {
 	if err != nil {
 		return err
 	}
-	if check.Capacity != original.Capacity || !bytes.Equal(check.Header[112:128], original.Header[112:128]) {
+	if check.Capacity != capacity || !bytes.Equal(check.Header[112:128], original.Header[112:128]) {
 		return fmt.Errorf("AVB capacity or rollback metadata changed")
 	}
 	return nil

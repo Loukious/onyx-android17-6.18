@@ -4,33 +4,65 @@ package main
 import (
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
-func (p *kernelPackage) rebuildDLKM(tools, role, original, target, work string) error {
+// A slot installation sizes the image from its contents. Otherwise the image
+// must fit the installed partition, so optional modules are left out in steps.
+func (p *kernelPackage) rebuildDLKM(tools, role, original, target, work string, resize bool) error {
+	var installed []string
+	p.omit = nil
+	defer func() { p.omit = nil }()
+	for step := 0; ; step++ {
+		names, err := p.rebuildDLKMOnce(tools, role, original, target, work, resize)
+		var full *capacityError
+		if !errors.As(err, &full) || resize || role != "vendor_dlkm" || step == 2 {
+			if err == nil && len(p.Omitted) != 0 && role == "vendor_dlkm" {
+				fmt.Printf("%s: left out %d optional modules that do not fit: %s\n", role, len(p.Omitted), strings.Join(p.Omitted, " "))
+			}
+			return err
+		}
+		fmt.Printf("%s: %v\n", role, err)
+		if step == 0 {
+			installed = names
+		}
+		p.omit = p.optionalModules(step+1, installed)
+		delete(p.Retired, role)
+		delete(p.RetiredFeatures, role)
+		for _, path := range []string{work, target} {
+			if err := os.RemoveAll(path); err != nil {
+				return err
+			}
+		}
+	}
+}
+
+func (p *kernelPackage) rebuildDLKMOnce(tools, role, original, target, work string, resize bool) ([]string, error) {
 	if err := os.Mkdir(work, 0700); err != nil {
-		return err
+		return nil, err
 	}
 	tree, err := readEROFS(tools, original, filepath.Join(work, "original"))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	old := moduleDirectory{Config: make(map[string][]byte), Sources: make(map[string]string)}
 	var template *entry
 	for _, name := range sortedNames(tree) {
 		node := tree.Entries[name]
 		if strings.HasSuffix(name, ".ko") && !strings.HasPrefix(name, "lib/modules/") {
-			return fmt.Errorf("%s has modules outside lib/modules", role)
+			return nil, fmt.Errorf("%s has modules outside lib/modules", role)
 		}
 		if !strings.HasPrefix(name, "lib/modules/") {
 			continue
 		}
 		file := strings.TrimPrefix(name, "lib/modules/")
 		if strings.Contains(file, "/") || node.Meta.Mode&0170000 != 0100000 {
-			return fmt.Errorf("%s requires a flat regular module directory: %s", role, name)
+			return nil, fmt.Errorf("%s requires a flat regular module directory: %s", role, name)
 		}
 		if strings.HasSuffix(file, ".ko") {
 			old.Names = append(old.Names, file)
@@ -40,21 +72,28 @@ func (p *kernelPackage) rebuildDLKM(tools, role, original, target, work string) 
 			}
 		} else {
 			if node.Meta.Size > 1<<20 {
-				return fmt.Errorf("unexpectedly large module configuration")
+				return nil, fmt.Errorf("unexpectedly large module configuration")
 			}
 			old.Config[file], err = os.ReadFile(node.Source)
 			if err != nil {
-				return err
+				return nil, err
 			}
 		}
 	}
 	if template == nil {
-		return fmt.Errorf("%s has no modules", role)
+		return nil, fmt.Errorf("%s has no modules", role)
 	}
 	files, err := p.moduleFiles(role, old, filepath.Join(work, "modules"))
 	if err != nil {
-		return err
+		return nil, err
 	}
+	p.Omitted = nil
+	for name := range p.omit {
+		if _, kept := files[p.Modules[name].File]; !kept {
+			p.Omitted = append(p.Omitted, name)
+		}
+	}
+	sort.Strings(p.Omitted)
 	// Do not break a hardlink from a replaced module/config into unrelated ROM data.
 	moduleInodes := make(map[uint64]bool)
 	for name, node := range tree.Entries {
@@ -64,7 +103,7 @@ func (p *kernelPackage) rebuildDLKM(tools, role, original, target, work string) 
 	}
 	for name, node := range tree.Entries {
 		if !strings.HasPrefix(name, "lib/modules/") && node.Meta.Mode&0170000 == 0100000 && moduleInodes[node.Meta.NID] {
-			return fmt.Errorf("module hardlink crosses directory boundary: %s", name)
+			return nil, fmt.Errorf("module hardlink crosses directory boundary: %s", name)
 		}
 	}
 	originalEntries := make(map[string]*entry)
@@ -81,7 +120,7 @@ func (p *kernelPackage) rebuildDLKM(tools, role, original, target, work string) 
 		}
 		node, err := replacementEntry(base, "lib/modules/"+name, source)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		tree.Entries["lib/modules/"+name] = node
 	}
@@ -89,18 +128,18 @@ func (p *kernelPackage) rebuildDLKM(tools, role, original, target, work string) 
 		for _, file := range p.Firmware {
 			name := "lib/firmware/" + file
 			if err = ensureTreeDirectory(tree, filepath.ToSlash(filepath.Dir(name))); err != nil {
-				return err
+				return nil, err
 			}
 			base := tree.Entries[filepath.ToSlash(filepath.Dir(name))]
 			if existing, ok := tree.Entries[name]; ok {
 				if existing.Meta.Mode&0170000 != 0100000 {
-					return fmt.Errorf("firmware target is not a regular file: %s", name)
+					return nil, fmt.Errorf("firmware target is not a regular file: %s", name)
 				}
 				base = existing
 			}
 			node, err := replacementEntry(base, name, filepath.Join(p.Root, "payload/firmware", file))
 			if err != nil {
-				return err
+				return nil, err
 			}
 			if base.Meta.Mode&0170000 == 0040000 {
 				node.Meta.Mode = 0100644
@@ -109,9 +148,9 @@ func (p *kernelPackage) rebuildDLKM(tools, role, original, target, work string) 
 		}
 	}
 	if err = writeEROFS(tools, tree, target, work, p.Compression); err != nil {
-		return err
+		return nil, err
 	}
-	return writeAVB(original, target, role)
+	return old.Names, writeAVBSized(original, target, role, resize)
 }
 
 func replacementEntry(base *entry, name, source string) (*entry, error) {
@@ -156,7 +195,7 @@ func ensureTreeDirectory(tree *imageTree, name string) error {
 	return nil
 }
 
-func prepareImages(packageRoot, input, output, work string) error {
+func prepareImages(packageRoot, input, output, work string, resize bool) error {
 	p, err := loadPackage(packageRoot)
 	if err != nil {
 		return err
@@ -189,7 +228,7 @@ func prepareImages(packageRoot, input, output, work string) error {
 		fmt.Printf("Rebuilding %s from the installed ROM\n", part)
 		switch part {
 		case "system_dlkm", "vendor_dlkm":
-			err = p.rebuildDLKM(tools, part, original, target, filepath.Join(work, part))
+			err = p.rebuildDLKM(tools, part, original, target, filepath.Join(work, part), resize)
 		case "boot", "vendor_boot", "recovery":
 			err = p.rebuildBoot(tools, part, original, target, filepath.Join(work, part))
 		case "dtbo":
@@ -213,7 +252,7 @@ func prepareImages(packageRoot, input, output, work string) error {
 		if err != nil {
 			return err
 		}
-		if after.Size() != info.Size() {
+		if after.Size() != info.Size() && !(resize && (part == "system_dlkm" || part == "vendor_dlkm")) {
 			return fmt.Errorf("%s partition size changed", part)
 		}
 		beforeSHA, err := fileSHA(original)
@@ -228,7 +267,7 @@ func prepareImages(packageRoot, input, output, work string) error {
 		fmt.Fprintf(&plan, "%s\t%d\t%s\t%s\n", part, after.Size(), afterSHA, beforeSHA)
 	}
 	data, err := json.MarshalIndent(map[string]any{"format": 1, "kernel_release": p.Release, "source_revision": p.Source,
-		"partitions": receipt, "retired_legacy_modules": p.Retired, "retired_feature_modules": p.RetiredFeatures,
+		"partitions": receipt, "omitted_optional_modules": p.Omitted, "retired_legacy_modules": p.Retired, "retired_feature_modules": p.RetiredFeatures,
 		"recovery_modules_partition": p.RecoveryModules}, "", "  ")
 	if err != nil {
 		return err

@@ -270,8 +270,10 @@ Before writing anything, the installer validates the device, module coverage,
 partition layout, inactive-slot separation, OTA state and space, then rebuilds
 all six images: `boot`, `vendor_boot`, `recovery`, `dtbo`, `system_dlkm` and
 `vendor_dlkm`. It saves verified original images and attempts complete rollback
-on a detected write/readback failure. It keeps `init_boot`, `vbmeta` and the
-other slot. It does not install into locked or AVB-enforced stock configurations.
+on a detected write/readback failure. By default it installs a complete set to
+the other slot, sizes the driver partitions to fit, and switches slots last, so
+the running slot stays as it was. Where that is not possible it updates the
+running slot and keeps `init_boot`, `vbmeta` and the other slot. It does not install into locked or AVB-enforced stock configurations.
 
 Supported layouts use Android boot headers 3/4, EROFS DLKM images and flat module
 directories. The known Onyx 6.6 migration verifies old ELF module names and

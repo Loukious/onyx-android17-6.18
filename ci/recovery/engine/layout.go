@@ -29,8 +29,21 @@ type lpPartition struct {
 }
 type lpMetadata struct {
 	Partitions  []lpPartition
+	Groups      []lpGroup
 	Digest      string
 	HeaderFlags uint32
+	// Retained so a slot installation can derive the other slot's table from
+	// this one instead of inventing geometry, versions or block devices.
+	Header      []byte
+	Device      []byte
+	Maximum     uint64
+	SlotCount   uint64
+	First, Size uint64 // Usable physical range, in sectors.
+	ZeroExtents bool
+}
+type lpGroup struct {
+	Name string
+	Max  uint64
 }
 
 var lpName = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
@@ -141,7 +154,18 @@ func readLP(super string, slot int) (*lpMetadata, error) {
 	if err != nil || deviceName != "super" || le.Uint32(device[60:]) != 0 || size <= first {
 		return nil, fmt.Errorf("unexpected physical super device")
 	}
-	result := &lpMetadata{}
+	result := &lpMetadata{Header: append([]byte(nil), data[:headerSize]...), Device: append([]byte(nil), device...),
+		Maximum: maximum, SlotCount: count, First: first, Size: size}
+	for _, row := range groups {
+		name, err := nullString(row[:36])
+		if err != nil || le.Uint32(row[36:]) & ^uint32(1) != 0 {
+			return nil, fmt.Errorf("invalid logical partition group")
+		}
+		if le.Uint32(row[36:])&1 != 0 {
+			name += []string{"_a", "_b"}[slot]
+		}
+		result.Groups = append(result.Groups, lpGroup{name, le.Uint64(row[40:])})
+	}
 	if headerSize == 256 && le.Uint16(data[6:]) == 2 {
 		result.HeaderFlags = le.Uint32(data[128:])
 	}
@@ -183,6 +207,7 @@ func readLP(super string, slot int) (*lpMetadata, error) {
 				return nil, fmt.Errorf("logical extent size overflow")
 			}
 			if kind == 1 {
+				result.ZeroExtents = true
 				logical += sectors
 				continue
 			}
@@ -400,20 +425,49 @@ func checkDormantAllocationRuntime(cows []dormantAllocation, snapshot func() err
 	return nil
 }
 
-func verifyDormantAllocationRuntime(cows []dormantAllocation) error {
+func guardSnapshot() error {
 	executable, err := os.Executable()
 	if err != nil {
 		return err
 	}
-	guard := filepath.Join(filepath.Dir(executable), "recovery-guard")
-	snapshot := func() error {
-		output, err := exec.Command(guard, "snapshot").CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("recovery snapshot guard: %w: %s", err, strings.TrimSpace(string(output)))
-		}
-		return nil
+	output, err := exec.Command(filepath.Join(filepath.Dir(executable), "recovery-guard"), "snapshot").CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("recovery snapshot guard: %w: %s", err, strings.TrimSpace(string(output)))
 	}
-	return checkDormantAllocationRuntime(cows, snapshot, liveDMNames)
+	return nil
+}
+
+func verifyDormantAllocationRuntime(cows []dormantAllocation) error {
+	return checkDormantAllocationRuntime(cows, guardSnapshot, liveDMNames)
+}
+
+// The kernel's live mapping must equal the selected table; otherwise that
+// table does not describe the storage currently in use.
+func checkActiveMapping(selected *lpPartition, maps, base string) error {
+	name := selected.Name
+	text, err := os.ReadFile(filepath.Join(maps, base+"-map.txt"))
+	if err != nil {
+		return err
+	}
+	lines := strings.Split(strings.TrimSpace(string(text)), "\n")
+	if len(lines) != len(selected.Extents)+1 || !strings.HasPrefix(lines[0], "Mapping: "+name+" ") {
+		return fmt.Errorf("active mapping does not match logical metadata: %s", name)
+	}
+	logical := uint64(0)
+	for i, line := range lines[1:] {
+		words := strings.Fields(line)
+		if len(words) != 5 || words[2] != "linear" {
+			return fmt.Errorf("invalid active mapping record")
+		}
+		start, e1 := strconv.ParseUint(words[0], 10, 64)
+		count, e2 := strconv.ParseUint(words[1], 10, 64)
+		physical, e3 := strconv.ParseUint(words[4], 10, 64)
+		if e1 != nil || e2 != nil || e3 != nil || start != logical || start != selected.Extents[i].Logical || count != selected.Extents[i].Count || physical != selected.Extents[i].Start {
+			return fmt.Errorf("%s mapping differs from logical metadata", name)
+		}
+		logical += count
+	}
+	return nil
 }
 
 func checkLayout(super, slot, maps string) error {
@@ -490,27 +544,8 @@ func checkLayoutWithRuntime(super, slot, maps string, verifyCOW func([]dormantAl
 		if shared {
 			aliases = append(aliases, base)
 		}
-		text, err := os.ReadFile(filepath.Join(maps, base+"-map.txt"))
-		if err != nil {
+		if err := checkActiveMapping(selected, maps, base); err != nil {
 			return err
-		}
-		lines := strings.Split(strings.TrimSpace(string(text)), "\n")
-		if len(lines) != len(selected.Extents)+1 || !strings.HasPrefix(lines[0], "Mapping: "+name+" ") {
-			return fmt.Errorf("active mapping does not match logical metadata: %s", name)
-		}
-		logical := uint64(0)
-		for i, line := range lines[1:] {
-			words := strings.Fields(line)
-			if len(words) != 5 || words[2] != "linear" {
-				return fmt.Errorf("invalid active mapping record")
-			}
-			start, e1 := strconv.ParseUint(words[0], 10, 64)
-			count, e2 := strconv.ParseUint(words[1], 10, 64)
-			physical, e3 := strconv.ParseUint(words[4], 10, 64)
-			if e1 != nil || e2 != nil || e3 != nil || start != logical || start != selected.Extents[i].Logical || count != selected.Extents[i].Count || physical != selected.Extents[i].Start {
-				return fmt.Errorf("%s mapping differs from logical metadata", name)
-			}
-			logical += count
 		}
 	}
 	if len(dormant) != 0 {

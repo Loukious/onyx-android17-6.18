@@ -26,6 +26,40 @@ requirement is calculated from the installed partitions. Original images are
 staged under `/tmp/onyx-install.*/original` as input to reconstruction and for
 immediate rollback. No persistent backup is created.
 
+## How it installs
+
+By default the installer works like a ROM update. It leaves the running slot
+alone, installs a complete set to the other slot, and switches slots last:
+
+1. Every image is rebuilt and verified first. `vendor_dlkm` and `system_dlkm`
+   are sized from their contents, so the ROM's existing partition sizes do not
+   matter.
+2. The other slot's logical partition table is derived from the running slot's
+   table. ROM partitions keep pointing to the same blocks. Only the two driver
+   partitions get new blocks, chosen from free space in `super`. Storage left by
+   a finished update is reused when no update is pending, as Android's updater
+   does. Nothing the running slot uses is written.
+3. `dtbo`, `vendor_boot`, `recovery` and `boot` are written to the other slot,
+   with copies of the ROM's `init_boot`, `vbmeta`, `vbmeta_system` and
+   `vbmeta_vendor` where they exist. That slot is marked unbootable meanwhile.
+4. Everything is read back, the running slot is checked again, and only then
+   does `bootctl` make the other slot active.
+
+If a step fails, the running slot stays active and unchanged. To return to the
+previous kernel later, select the previous slot in recovery or run
+`fastboot set_active a` (or `b`). Whatever was in the other slot is replaced.
+
+The installer updates the running slot instead, and says why, when recovery has
+no working `bootctl`, firmware such as the modem differs between slots, the
+other slot is in use, or `super` lacks free space. Installed partition sizes
+then apply. If `vendor_dlkm` is too small, `kheaders` is left out first, then
+generic modules the ROM did not ship there. Device drivers and the ROM's own
+modules are never left out. If that is still not enough, nothing is written and
+the needed and available sizes are shown.
+
+The rest of this document describes updating the running slot unless it
+mentions the other slot.
+
 ## Images and compatibility
 
 | Active-slot partition | Update |
@@ -87,9 +121,9 @@ state, unmatched DLKM maps or missing runtime evidence still aborts installation
 
 This is not an installer for every stock or custom Onyx layout. Missing drivers,
 unsupported image formats, active snapshots, unproven or partial shared extents,
-insufficient partition capacity, and locked or AVB-enforced configurations are
-rejected before writing partitions. It does not resize logical partitions,
-change the active slot, patch SELinux policy, or change parallel module loading.
+insufficient capacity in both modes, and locked or AVB-enforced configurations are
+rejected before writing partitions. It does not change the size of any partition
+in the running slot, patch SELinux policy, or change parallel module loading.
 It preserves non-module ROM files, labels, ownership, modes, timestamps,
 hardlinks, module options/blocklists and vendor bootconfig. Required kernel
 command-line sizes and the external firmware search path are updated.
@@ -103,8 +137,8 @@ temporary original images at the path printed on screen. They are retained only
 for the current recovery session. They disappear on reboot or power loss; no
 persistent backup is created. Power loss cannot be made transactional by this
 installer.
-`init_boot`, `vbmeta`, inactive-slot boot images and the ROM's recovery application
-stay in place. Inactive DLKM drivers change when their blocks are shared with the
+When updating the running slot, `init_boot`, `vbmeta`, inactive-slot boot images
+and the ROM's recovery application stay in place. Inactive DLKM drivers change when their blocks are shared with the
 active slot as described above. Logical metadata and partition sizes stay in
 place. AVB footer hashes/trees are regenerated for the existing disabled-AVB
 configuration; they do not carry the ROM maintainer's signature or FEC data.
@@ -117,6 +151,12 @@ boot headers and logical metadata. Google `avbtool` checks rebuilt hashes and
 hashtrees. EROFS tests retain binary xattrs, nanosecond timestamps and hardlinks.
 The shell transaction tests cover all six writes, complete rollback and
 preflight failures with zero partition writes.
+
+Slot installation is tested against a real Onyx `super` table and 3,000 random
+layouts, where an independent ownership map checks that no running-slot block is
+touched. Set `ONYX_TEST_LPTOOLS` to AOSP's host tools to have `lpdump` and
+`lpunpack` read the written tables and images too. It has not yet been run on a
+device.
 
 The corrected layout helper was tested on the global development Onyx on
 2026-11-24, installing the unchanged released Linux 6.18.64 Performance payload
