@@ -20,10 +20,11 @@ Conflicting upstream updates stop the tracker and preserve the accepted source.
 | Balanced | Existing tuning defaults | CUBIC | `-4k-onyx-balanced` |
 | Performance | Applicable, reviewed performance tuning | BBRv3 | `-4k-onyx-performance` |
 
-Each release includes both complete, matched kernel/module sets and installers.
-Its `release.json` contains a `variants` array with each profile's features,
-tuning description, kernel release, revisions, download names and checksums.
-Publication requires both variants to pass the build and artifact checks.
+Releases include only Balanced, as a complete, matched kernel/module set with
+installers. Releases up to 2027-01-01 also included Performance; it had no measured
+benefit and remains a local build option. `release.json` contains a `variants` array
+with the profile's features, tuning description, kernel release, revisions, download
+names and checksums. Publication requires the build and artifact checks to pass.
 These checks establish build compatibility; device behavior is recorded separately.
 
 ## Mounting modules

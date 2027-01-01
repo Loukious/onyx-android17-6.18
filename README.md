@@ -9,10 +9,9 @@ The current integration uses the synchronized
 [`pershoot/KernelSU-Next` `dev-susfs` fork](https://github.com/pershoot/KernelSU-Next/tree/dev-susfs)
 with built-in **SUSFS v2.4.0** from WildKernels' Android 17 / 6.18 integration.
 
-[Balanced and Performance profiles](port/features/README.md) share the same feature
-set and independently locked KernelSU Next and SUSFS inputs. The release recipe
-defines a `variants` array with separate matched kernel/module installers and
-tuning details. The recipe compiles SUSFS into the kernel and needs no SUSFS
+Releases contain one kernel, [Balanced](port/features/README.md), with matched
+modules, installers and independently locked KernelSU Next and SUSFS inputs. A
+Performance profile with different tuning defaults can still be built locally. The recipe compiles SUSFS into the kernel and needs no SUSFS
 loader addon ZIP. A compatible optional
 [configuration module](https://github.com/sidex15/susfs4ksu-module/releases)
 can supply hiding rules.
@@ -124,7 +123,7 @@ official update, the current built-in pin is retained while GKI/source updates c
 continue. The lock records both commits; Manager-facing version and tag metadata
 come from the official base. WildKernels' SUSFS source and local 6.18 adaptations
 are pinned separately in `port/features/lock.json`. Branch tips advancing during
-compilation cannot change these inputs. Both release profiles must pass before publication.
+compilation cannot change these inputs. The build must pass before publication.
 
 Builds use standard `ubuntu-24.04` GitHub-hosted runners with build dependencies,
 swap, persistent compilation caches, artifact and ABI uploads. The 6.18 build uses pinned Android Kleaf/Clang/Rust instead of the
