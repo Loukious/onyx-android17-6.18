@@ -5,13 +5,16 @@ import json
 from pathlib import Path
 import re
 
+from target import ANDROID, KERNEL
 
 ASSET_FORMAT = 2
 VARIANT_ASSET_FORMAT = 3
-# Known identities. Releases up to 2027-01-01 carried both and can still be recovered.
-VARIANTS = ('balanced', 'performance')
-# What CI compiles and publishes now.
-RELEASE_VARIANTS = ('balanced',)
+# What CI compiles and publishes. Public names do not mention it.
+DEFAULT = 'default'
+RELEASE_VARIANTS = (DEFAULT,)
+# Releases up to 2027-01-01 carried these two and can still be recovered.
+LEGACY_VARIANTS = ('balanced', 'performance')
+VARIANTS = RELEASE_VARIANTS + LEGACY_VARIANTS
 
 
 def asset_format(identity):
@@ -25,7 +28,7 @@ def artifact_name(run_id, attempt, version=ASSET_FORMAT):
     if any(not re.fullmatch(r'[1-9][0-9]*', str(value)) for value in (run_id, attempt)):
         raise ValueError('Artifact requires a positive build run ID and attempt')
     asset_format({'asset_format': version})
-    prefix = ('Konoha-Android17-6.18' if version == 1 else
+    prefix = (f'Konoha-Android{ANDROID}-{KERNEL}' if version == 1 else
               'Onyx-GKI-Variants' if version == VARIANT_ASSET_FORMAT else 'Onyx-GKI')
     return f'{prefix}-{run_id}-{attempt}'
 
@@ -57,16 +60,22 @@ def timestamp_options(identity):
     return {'timestamp': timestamp, 'timestamp_suffix': suffix}
 
 
+def kernel_suffix(variant):
+    if variant not in VARIANTS:
+        raise ValueError('Unsupported release variant')
+    return '-onyx' if variant == DEFAULT else '-onyx-' + variant
+
+
 def variant_filename(variant, filename, timestamp=None, *, timestamp_suffix=True):
     if variant not in VARIANTS:
         raise ValueError('Unsupported release variant')
-    prefix = 'Onyx-' + variant.title() + '-'
+    prefix = 'Onyx-' if variant == DEFAULT else 'Onyx-' + variant.title() + '-'
     if timestamp is None:
         return prefix + filename
     if not isinstance(timestamp, str) or not re.fullmatch(r'[0-9]{8}T[0-9]{6}Z', timestamp):
         raise ValueError('Invalid release filename timestamp')
     datetime.strptime(timestamp, '%Y%m%dT%H%M%SZ')
-    stamp = timestamp[:8] + '-' + timestamp[9:15] + 'UTC'
+    stamp = timestamp[:8] + '-' + timestamp[9:15] + ('' if variant == DEFAULT else 'UTC')
     if not timestamp_suffix:
         return prefix + stamp + '-' + filename
     extension = '.tar.gz' if filename.endswith('.tar.gz') else Path(filename).suffix
@@ -77,10 +86,10 @@ def variant_filename(variant, filename, timestamp=None, *, timestamp_suffix=True
 def archive_name(version=ASSET_FORMAT, variant=None, timestamp=None, *, timestamp_suffix=True):
     asset_format({'asset_format': version})
     if version == VARIANT_ASSET_FORMAT:
-        return variant_filename(variant, 'GKI-6.18-ROM-Integration.tar.gz', timestamp,
+        return variant_filename(variant, f'GKI-{KERNEL}-ROM-Integration.tar.gz', timestamp,
                                 timestamp_suffix=timestamp_suffix)
     return ('konoha-gki-and-modules.tar.gz' if version == 1 else
-            'Onyx-GKI-6.18-ROM-Integration.tar.gz')
+            f'Onyx-GKI-{KERNEL}-ROM-Integration.tar.gz')
 
 
 def checksum_paths(names, version):
@@ -114,6 +123,6 @@ def release_title(identity):
     except (KeyError, ValueError, TypeError):
         date = f'build {identity["run_id"]}.{identity["run_attempt"]}'
     suffix = ''
-    if asset_format(identity) == VARIANT_ASSET_FORMAT:
+    if asset_format(identity) == VARIANT_ASSET_FORMAT and len(identity['variants']) > 1:
         suffix = ' / ' + ' + '.join(row['label'] for row in identity['variants'])
-    return 'Onyx GKI 6.18 / KernelSU Next' + suffix + ' — ' + date
+    return f'Onyx GKI {KERNEL} / KernelSU Next' + suffix + ' — ' + date

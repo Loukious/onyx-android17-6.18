@@ -11,10 +11,10 @@ import tempfile
 
 from dispatch_build import should_dispatch
 import kernelsu_lock
+from target import ANDROID, BRANCH, TRACK
 
 CI_ROOT = Path(__file__).resolve().parents[1]
 ROOT = Path(os.environ.get('KONOHA_SOURCE_ROOT', CI_ROOT))
-TRACK = json.loads((CI_ROOT / 'ci/upstream.json').read_text())
 
 
 def run(args, **kwargs):
@@ -41,7 +41,7 @@ def publish(revision, kernelsu=None, *, pin_source=False):
         base = hashlib.sha256((base_tree + ' ' + kernelsu).encode()).hexdigest()[:12]
     else:
         base = base_tree[:12]
-    branch = f'upstream/android17-6.18-lts-{revision[:12]}-{base}'
+    branch = f'upstream/{BRANCH}-{revision[:12]}-{base}'
     existing = run(['git', 'ls-remote', 'origin', 'refs/heads/' + branch])
     version = pins['common']['kernel']
     if not existing:
@@ -50,7 +50,7 @@ def publish(revision, kernelsu=None, *, pin_source=False):
         # upstream. The verified archive, not ignore patterns, defines GKI.
         run(['git', 'add', 'port', 'modules'])
         run(['git', 'add', '-f', 'common'])
-        run(['git', 'commit', '-m', f'Track Android 17 LTS {version} ({revision[:12]})'])
+        run(['git', 'commit', '-m', f'Track Android {ANDROID} LTS {version} ({revision[:12]})'])
         run(['git', 'push', '-u', 'origin', branch])
     # Recover after a failed PR creation or dispatch without overwriting a
     # candidate branch that may contain manual conflict repairs.
@@ -61,7 +61,7 @@ def publish(revision, kernelsu=None, *, pin_source=False):
     count = len(list((ROOT / 'port/patches').glob('*.patch')))
     modules = len(json.loads((ROOT / 'port/modules.json').read_text()))
     body = (
-        f'Update the Onyx port to Android 17 LTS {version} at `{revision}`. '
+        f'Update the Onyx port to Android {ANDROID} LTS {version} at `{revision}`. '
         'Common-header imports and the complete modified module snapshot are refreshed; '
         f'all {count} module patches must replay exactly. CoreSight changes already in upstream '
         'are detected and excluded from the effective patch.\n\n'
@@ -77,7 +77,7 @@ def publish(revision, kernelsu=None, *, pin_source=False):
             path = Path(temporary) / 'body.md'
             path.write_text(body)
             url = run(['gh', 'pr', 'create', '--base', TRACK['source_branch'], '--head', branch,
-                       '--title', f'Android 17 LTS {version}', '--body-file', str(path)])
+                       '--title', f'Android {ANDROID} LTS {version}', '--body-file', str(path)])
     source = None
     if pin_source:
         ref = 'refs/heads/' + branch

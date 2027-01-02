@@ -35,8 +35,8 @@ import snapshot_common
 @contextlib.contextmanager
 def both_variants():
     """Release both variants, as CI did until 2027-01-01, to cover multi-variant bundles."""
-    with patch.object(export_artifacts, 'RELEASE_VARIANTS', release_naming.VARIANTS), \
-            patch.object(matrix_artifacts, 'RELEASE_VARIANTS', release_naming.VARIANTS):
+    with patch.object(export_artifacts, 'RELEASE_VARIANTS', release_naming.LEGACY_VARIANTS), \
+            patch.object(matrix_artifacts, 'RELEASE_VARIANTS', release_naming.LEGACY_VARIANTS):
         yield
 
 
@@ -55,7 +55,7 @@ def rehash(artifact, report):
     test_release.write_json(artifact / 'report.json', report)
 
 
-def fixture(root):
+def fixture(root, identifiers=release_naming.LEGACY_VARIANTS):
     source, workspace, first, report = test_release.fixture(root)
     feature_root = source / 'port/features'
     feature_root.mkdir()
@@ -68,11 +68,11 @@ def fixture(root):
     shutil.copytree(first, template)
     shutil.rmtree(first)
     builds = {}
-    for identifier in release_naming.VARIANTS:
+    for identifier in identifiers:
         artifact = workspace / 'artifacts' / ('20261119T120000-' + identifier)
         shutil.copytree(template, artifact)
         value = copy.deepcopy(report)
-        release = test_release.RELEASE + '-onyx-' + identifier
+        release = test_release.RELEASE + release_naming.kernel_suffix(identifier)
         value.update(kernel_release=release, variant={'id': identifier, 'label': identifier.title(),
                      'features': ['ntsync', 'susfs'], 'profile': {'tuning': identifier}})
         value['automation_revision'] = 'e' * 40
@@ -380,9 +380,9 @@ class VariantInstallerTests(unittest.TestCase):
                 self.assertIn(b'.original-name', archive.read('anykernel.sh'))
                 self.assertNotIn(b'@VARIANT_', archive.read('anykernel.sh'))
 
-    def guard_fixture(self, root, expected_module):
+    def guard_fixture(self, root, expected_module, variant='balanced'):
         script = root / 'guard.sh'
-        script.write_text((installer_assets.HERE / 'variant-module-guard.sh').read_text().replace('@VARIANT@', 'balanced'))
+        script.write_text((installer_assets.HERE / 'variant-module-guard.sh').read_text().replace('@VARIANT_SUFFIX@', release_naming.kernel_suffix(variant)))
         table = root / 'matched-module-payload.sha256'
         table.write_text(installer_assets.sha(expected_module) + '  feature.ko\n')
         modules = root / 'installed-modules.list'

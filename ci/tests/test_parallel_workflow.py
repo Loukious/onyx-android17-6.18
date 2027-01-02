@@ -33,7 +33,7 @@ class ParallelWorkflowTests(unittest.TestCase):
     def test_runners_share_resolved_commits_and_publication_waits_for_complete_build(self):
         compiler = job('compile')
         self.assertIn('needs: resolve', compiler)
-        self.assertIn('variant: [balanced]', compiler)
+        self.assertIn('variant: [default]', compiler)
         self.assertIn('fail-fast: false', compiler)
         self.assertIn('ref: ${{ needs.resolve.outputs.source_revision }}', compiler)
         self.assertIn('ref: ${{ needs.resolve.outputs.automation_revision }}', compiler)

@@ -15,6 +15,7 @@ import time
 
 from bounded_cache import COMPILER_LIMIT, digest, directory, summary, trim_compiler, budgets
 from pinned_cache import identity as dependency_identity
+from release_naming import VARIANTS
 
 CHECK_INTERVAL_SECONDS = 30
 LIVE_LOCK = re.compile(r'(?:(?:[0-9a-f]/){1,2}stats\.lock|lock/(?:subdir_[0-9a-f]{2}|auto_cleanup)\.lock)')
@@ -43,7 +44,7 @@ def runtime_size(root):
 
 
 def compatibility(source, variant, diagnostic=False, ccache=None):
-    if variant not in ('balanced', 'performance'):
+    if variant not in VARIANTS:
         raise ValueError('Unknown compiler cache variant')
     ccache = Path(ccache or shutil.which('ccache')).resolve(strict=True)
     port = source / 'port'
@@ -218,7 +219,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=('key', 'build'))
     parser.add_argument('--source', type=Path, default=Path('source'))
-    parser.add_argument('--variant', required=True, choices=('balanced', 'performance'))
+    parser.add_argument('--variant', required=True, choices=VARIANTS)
     parser.add_argument('--diagnostic', action='store_true')
     parser.add_argument('--workspace', type=Path)
     parser.add_argument('--cache', type=Path)

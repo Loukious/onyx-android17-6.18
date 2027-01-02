@@ -9,9 +9,8 @@ import subprocess
 from urllib.parse import quote
 
 from publish_release import api, listed
+from target import CANDIDATE, TRACK
 
-TRACK = json.loads((Path(__file__).resolve().parent / 'upstream.json').read_text())
-CANDIDATE = re.compile(r'upstream/android17-6\.18-lts-[0-9a-f]{12}-[0-9a-f]{12}')
 SHA = re.compile(r'[0-9a-f]{40}')
 ACTIVE = ('requested', 'pending', 'queued', 'waiting', 'in_progress')
 
@@ -30,7 +29,7 @@ def cleanup(repository, released_source, current_run=None, dry_run=False):
     if not SHA.fullmatch(accepted) or not ancestor(prefix, released_source, accepted):
         return {'status': 'Released source is no longer accepted; preserving branches'}
     branches = list(listed(prefix + '/branches'))
-    candidates = [b for b in branches if CANDIDATE.fullmatch(b['name'])]
+    candidates = [b for b in branches if re.fullmatch(CANDIDATE, b['name'])]
     if not candidates:
         return {'status': 'No tracker branches to clean up', 'branches': []}
     open_prs = list(listed(prefix + '/pulls?state=open'))

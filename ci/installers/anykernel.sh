@@ -1,4 +1,4 @@
-### AnyKernel3 installer for an existing matched Onyx 6.18 installation
+### AnyKernel3 installer for an existing matched Onyx @KERNEL@ installation
 properties() { '
 kernel.string=Konoha @RELEASE@
 do.devicecheck=1
@@ -22,8 +22,8 @@ sha256sum -c payload.sha256 || abort "ZIP payload verification failed"
 split_boot
 old_release=$(strings "$SPLITIMG/kernel" | sed -n 's/^Linux version \([^ ]*\).*/\1/p' | head -n 1)
 case "$old_release" in
-  6.18.*-android17-@KMI@-*) ;;
-  *) abort "This kernel requires an existing Android 17 / 6.18 KMI @KMI@ installation. Install the matched ROM/module set first." ;;
+  @KERNEL@.*-android@ANDROID@-@KMI@-*) ;;
+  *) abort "This kernel requires an existing Android @ANDROID@ / @KERNEL@ KMI @KMI@ installation. Install the matched ROM/module set first." ;;
 esac
 @VARIANT_RELEASE_PREFLIGHT@
 

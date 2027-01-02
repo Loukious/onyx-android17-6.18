@@ -24,8 +24,8 @@ CONTEXT = {'source_revision': test_release.SOURCE, 'automation_revision': 'e' * 
            'kernelsu_revision': test_release.KSU, 'run_id': '123', 'run_attempt': '1'}
 
 
-def fixture(root):
-    source, _, builds = test_variant_releases.fixture(root)
+def fixture(root, identifiers=test_variant_releases.release_naming.LEGACY_VARIANTS):
+    source, _, builds = test_variant_releases.fixture(root, identifiers)
     inputs = root / 'compiler-inputs'
     inputs.mkdir()
     for variant, (artifact, report) in builds.items():

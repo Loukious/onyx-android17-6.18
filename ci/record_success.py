@@ -9,15 +9,15 @@ import re
 import subprocess
 import tempfile
 
+from target import TAG, TRACK
 
-TRACK = json.loads((Path(__file__).resolve().parent / 'upstream.json').read_text())
 
 
 def record(repository, kernel, kernelsu, source=None, release_tag=None):
     if not all(re.fullmatch('[0-9a-f]{40}', value) for value in (kernel, kernelsu)):
         raise ValueError('Successful build must have exact source revisions')
     if release_tag is not None and (
-            not re.fullmatch(r'gki-6\.18\.\d+-s[0-9a-f]{12}-k[0-9a-f]{12}', release_tag)
+            not re.fullmatch(TAG, release_tag)
             or source is None or not release_tag.endswith('-s' + source[:12] + '-k' + kernelsu[:12])):
         raise ValueError('Published release tag differs from the successful input revisions')
     # Newer automation may land during a long build. Never overwrite its state

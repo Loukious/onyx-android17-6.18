@@ -5,6 +5,8 @@ import re
 import subprocess
 import xml.etree.ElementTree as ET
 
+from target import KMI_BRANCH
+
 
 METADATA = {'clang', 'rust', 'kmi_generation'}
 CONFIGURATIONS = {
@@ -71,7 +73,7 @@ def constants(repo, revision):
             raise ValueError('Common KMI generation must be an integer constant')
         if name in names:
             fields[name] = match.group(2) or match.group(3)
-    if set(fields) != names or fields['BRANCH'] != 'android17-6.18':
+    if set(fields) != names or fields['BRANCH'] != KMI_BRANCH:
         raise ValueError('Incomplete or unsupported Common compiler constants')
     if not re.fullmatch(r'[0-9]+', fields['KMI_GENERATION']):
         raise ValueError('Common KMI generation must be an integer')

@@ -14,6 +14,8 @@ import tempfile
 import zipfile
 
 from release_naming import archive_name, asset_format, write_checksums, variant_filename, timestamp_options
+from release_naming import kernel_suffix
+from target import ANDROID, KERNEL, KERNEL_RELEASE
 import variant_assets
 
 HERE = Path(__file__).resolve().parent / 'installers'
@@ -27,17 +29,17 @@ def sha(data):
 
 
 def names(release, asset_format=1, variant=None, timestamp=None, *, timestamp_suffix=True):
-    if not re.fullmatch(r'6\.18\.\d+-android17-\d+-[A-Za-z0-9.-]+', release):
+    if not re.fullmatch(KERNEL_RELEASE, release):
         raise ValueError('Unsupported installer kernel release')
     if asset_format == 1:
         return (f'Konoha-AnyKernel3-{release}.zip', f'nethunter-wlan-injection-{release}.zip')
     if asset_format == 3:
-        files = ('GKI-6.18-AnyKernel3.zip', 'NetHunter-Internal-WiFi-KSU-Module.zip',
+        files = (f'GKI-{KERNEL}-AnyKernel3.zip', 'NetHunter-Internal-WiFi-KSU-Module.zip',
                  'NetHunter-External-WiFi-KSU-Module.zip', 'SUSFS-KSU-Module.zip')
         return tuple(variant_filename(variant, name, timestamp, timestamp_suffix=timestamp_suffix) for name in files)
     if asset_format != 2:
         raise ValueError('Unsupported installer asset format')
-    return ('Onyx-GKI-6.18-AnyKernel3.zip', 'Onyx-NetHunter-Internal-WiFi-KSU-Module.zip',
+    return (f'Onyx-GKI-{KERNEL}-AnyKernel3.zip', 'Onyx-NetHunter-Internal-WiFi-KSU-Module.zip',
             'Onyx-NetHunter-External-WiFi-KSU-Module.zip')
 
 
@@ -284,12 +286,14 @@ def build(artifact, identity):
         raise ValueError('Installer tools changed without provenance update')
     substitutions = {'@RELEASE@': release, '@KMI@': release.split('-')[2],
                      '@DEPS@': ' '.join(dep.replace('-', '_') for dep in deps),
-                     '@VARIANT@': identity.get('id', ''),
+                     '@KERNEL@': KERNEL, '@ANDROID@': ANDROID,
+                     '@VARIANT_SUFFIX@': '',
                      '@VARIANT_RELEASE_PREFLIGHT@': '', '@VARIANT_EARLY_NAME@': ':',
                      '@VARIANT_MODULE_PREFLIGHT@': ''}
     if version == 3:
         substitutions.update({
-            '@VARIANT_RELEASE_PREFLIGHT@': 'case "$old_release" in\n  *-onyx-' + identity['id'] + ') ;;\n  *) abort "Use the target variant Full Recovery installer to install or switch profiles." ;;\nesac',
+            '@VARIANT_SUFFIX@': kernel_suffix(identity['id']),
+            '@VARIANT_RELEASE_PREFLIGHT@': 'case "$old_release" in\n  *' + kernel_suffix(identity['id']) + ') ;;\n  *) abort "Install this kernel with its Full Recovery installer first. It replaces the modules too." ;;\nesac',
             '@VARIANT_EARLY_NAME@': 'echo "${entry##*/}" > "$dest.original-name" || abort "Cannot preserve early module identity"',
             '@VARIANT_MODULE_PREFLIGHT@': '"$AKHOME/tools/variant-module-guard.sh" "$old_release" "$module_list" "$AKHOME/matched-module-payload.sha256" || abort "Install the target variant full matching module set with Full Recovery first."',
         })
@@ -301,14 +305,14 @@ def build(artifact, identity):
             value = value.replace('Konoha', 'Onyx')
             if name == 'anykernel.sh':
                 value = value.replace('kernel.string=Onyx ' + release,
-                                      'kernel.string=Onyx GKI 6.18 / KernelSU Next')
+                                      f'kernel.string=Onyx GKI {KERNEL} / KernelSU Next')
         return value.encode()
     metadata = {'format': 1, 'source_revision': identity['source_revision'],
         'common_revision': identity['common_revision'], 'kernelsu_revision': identity['kernelsu_revision'],
         'kernel_release': release, 'kernel_sha256': sha(image), 'wlan_sha256': sha(wlan),
         'abi_sha256': sha(abi), 'anykernel_revision': provenance['anykernel_revision'],
         'anykernel_arm64_revision': provenance['anykernel_arm64_revision'],
-        'module_abi_sha256': sha(guard), 'requires': 'Onyx with matching 6.18 modules; kernel-only ZIP is not a 6.6 migration'}
+        'module_abi_sha256': sha(guard), 'requires': f'Onyx with matching {KERNEL} modules; kernel-only ZIP is not a 6.6 migration'}
     if version >= 2:
         extra, extra_metadata = external_payload(artifact, report, release)
         metadata.update(extra_metadata)

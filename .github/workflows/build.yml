@@ -97,7 +97,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [balanced]
+        variant: [default]
     steps:
       - name: Checkout pinned CI automation
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -143,7 +143,7 @@ jobs:
       - name: Sync locked kernel and vendor sources
         run: python3 source/port/prepare.py "$RUNNER_TEMP/konoha-workspace" --jobs 4 --reference "$RUNNER_TEMP/onyx-reference"
       - name: Verify real shallow repo reference behavior
-        if: matrix.variant == 'balanced'
+        if: matrix.variant == 'default'
         run: ONYX_TEST_REPO_SOURCE="$RUNNER_TEMP/konoha-workspace/.repo/repo" python3 -m unittest discover -s ci/tests -p test_pinned_repo.py -v
       - name: Verify pinned C and C++ compiler cache routing
         run: |
@@ -151,19 +151,19 @@ jobs:
           ONYX_TEST_CLANG_DIR="$RUNNER_TEMP/konoha-workspace/prebuilts/clang/host/linux-x86/clang-$clang_pin" \
             python3 -m unittest discover -s ci/tests -p test_bounded_compiler.py -v
       - name: Prepare bounded pinned source objects
-        if: matrix.variant == 'balanced' && steps.source-cache.outputs.cache-hit != 'true'
+        if: matrix.variant == 'default' && steps.source-cache.outputs.cache-hit != 'true'
         run: python3 ci/pinned_cache.py save --bucket sources --root "$RUNNER_TEMP/onyx-pinned-sources" --workspace "$RUNNER_TEMP/konoha-workspace"
       - name: Save bounded pinned source objects
-        if: matrix.variant == 'balanced' && steps.source-cache.outputs.cache-hit != 'true'
+        if: matrix.variant == 'default' && steps.source-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ runner.temp }}/onyx-pinned-sources
           key: ${{ steps.pins.outputs.sources_key }}
       - name: Prepare bounded pinned toolchain objects
-        if: matrix.variant == 'balanced' && steps.toolchain-cache.outputs.cache-hit != 'true'
+        if: matrix.variant == 'default' && steps.toolchain-cache.outputs.cache-hit != 'true'
         run: python3 ci/pinned_cache.py save --bucket toolchains --root "$RUNNER_TEMP/onyx-pinned-toolchains" --workspace "$RUNNER_TEMP/konoha-workspace"
       - name: Save bounded pinned toolchain objects
-        if: matrix.variant == 'balanced' && steps.toolchain-cache.outputs.cache-hit != 'true'
+        if: matrix.variant == 'default' && steps.toolchain-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ runner.temp }}/onyx-pinned-toolchains

@@ -7,6 +7,8 @@ from pathlib import PurePosixPath
 import re
 import sys
 import tarfile
+from release_naming import VARIANTS, kernel_suffix
+from target import ANDROID
 import variant_assets
 
 
@@ -47,13 +49,13 @@ def verify_features(artifact, source_root, report):
         return
     variant = report.get('variant')
     if (not isinstance(variant, dict) or set(variant) != {'id', 'label', 'features', 'profile'}
-            or variant.get('id') not in ('balanced', 'performance')
+            or variant.get('id') not in VARIANTS
             or not isinstance(variant.get('label'), str) or not variant['label']
             or not isinstance(variant.get('features'), list)
             or any(not isinstance(value, str) or not value for value in variant['features'])
             or len(set(variant['features'])) != len(variant['features'])
             or not isinstance(variant.get('profile'), dict)
-            or not report['kernel_release'].endswith('-onyx-' + variant['id'])):
+            or not report['kernel_release'].endswith(kernel_suffix(variant['id']))):
         raise ValueError('Built variant identity or kernel release is missing')
     expected = {path.relative_to(committed).as_posix(): path for path in committed.rglob('*')
                 if path.is_file() and '__pycache__' not in path.parts and not path.name.endswith('.pyc')}
@@ -252,7 +254,7 @@ def verify(artifact, source_root):
     if json.loads((artifact / 'inputs/modules.json').read_text()) != expected:
         raise ValueError('Build module catalog differs from the selected source')
     release = report['kernel_release']
-    if not release.startswith(pins['common']['kernel'] + '-android17-'):
+    if not release.startswith(pins['common']['kernel'] + f'-android{ANDROID}-'):
         raise ValueError('Built kernel release differs from source pins')
     for entry in records:
         name = 'platform/' + entry['module']

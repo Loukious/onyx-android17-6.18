@@ -8,9 +8,10 @@ from urllib.parse import urlencode
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
+from target import BRANCH, TAG
+
 GOOGLE = 'https://android.googlesource.com/kernel/common'
 SHA = r'[0-9a-f]{40}'
-TAG = r'gki-6\.18\.\d+-s[0-9a-f]{12}-k[0-9a-f]{12}'
 
 
 class ChangelogTooLarge(ValueError):
@@ -105,7 +106,7 @@ def summary(releases, current_tag, tip):
     heading = '\n### Google GKI changes\n\n'
     previous = previous_release(releases, current_tag)
     if previous is None:
-        return heading + f'First recorded GKI baseline: [`{tip[:12]}`]({GOOGLE}/+/{tip}) on `android17-6.18-lts`.\n'
+        return heading + f'First recorded GKI baseline: [`{tip[:12]}`]({GOOGLE}/+/{tip}) on `{BRANCH}`.\n'
     _, tag, base = previous
     if base == tip:
         return heading + (f'No new Google GKI commits since `{tag}`; the Google revision remains '
@@ -126,7 +127,7 @@ def summary(releases, current_tag, tip):
             'Google\'s commit summary could not be fetched for this release.\n')
     counts = Counter(area(subject) for _, subject in commits)
     result = heading + (f'**{len(commits)} Google commits** since `{tag}`, '
-        f'from `{base[:12]}` to `{tip[:12]}` on `android17-6.18-lts`. '
+        f'from `{base[:12]}` to `{tip[:12]}` on `{BRANCH}`. '
         f'[Full Google commit range]({GOOGLE}/+log/{base}..{tip}).\n\n')
     result += 'Areas changed (grouped from commit subjects): ' + ', '.join(
         f'{label} ({count})' for label, count in counts.most_common()) + '.\n\n'

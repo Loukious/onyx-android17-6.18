@@ -5,8 +5,8 @@ installed_release="$1"
 module_list="$2"
 expected_table="$3"
 case "$installed_release" in
-  *-onyx-@VARIANT@) ;;
-  *) echo "Use the @VARIANT@ Full Recovery installer to install or switch profiles." >&2; exit 1 ;;
+  *@VARIANT_SUFFIX@) ;;
+  *) echo "Install this kernel with its Full Recovery installer first." >&2; exit 1 ;;
 esac
 while IFS= read -r module; do
   [ -f "$module" ] || { echo "Installed module is missing: $module" >&2; exit 1; }

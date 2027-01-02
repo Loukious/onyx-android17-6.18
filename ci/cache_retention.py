@@ -21,7 +21,7 @@ def confirm(repository, keys, query=api, delay=time.sleep):
     prefix = 'repos/' + repository + '/actions/caches'
     confirmed = []
     for key in keys:
-        pattern = r'onyx-(?:ccache-v1-Linux-(?:balanced|performance)-[0-9a-f]{64}-[1-9][0-9]*-[1-9][0-9]*|pins-v1-Linux-(?:sources|toolchains)-[0-9a-f]{64})'
+        pattern = r'onyx-(?:ccache-v1-Linux-(?:default|balanced|performance)-[0-9a-f]{64}-[1-9][0-9]*-[1-9][0-9]*|pins-v1-Linux-(?:sources|toolchains)-[0-9a-f]{64})'
         if not re.fullmatch(pattern, key):
             raise ValueError('Invalid opt-in cache key')
         entries = []

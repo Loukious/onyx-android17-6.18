@@ -15,9 +15,9 @@ import installer_assets
 import recovery_assets
 import google_changelog
 from release_naming import archive_name, artifact_name, asset_format, checksum_paths, release_title, timestamp_options
+from target import ANDROID, KERNEL, TRACK
 import variant_assets
 
-TRACK = json.loads((Path(__file__).resolve().parent / 'upstream.json').read_text())
 FILES = {
     'report.json', 'build.log', archive_name(),
     'kernel-abi/Module.symvers', 'kernel-abi/kernel.release', 'kernel-abi/kernel_aarch64_dot_config',
@@ -245,29 +245,39 @@ def variant_release_notes(repository, identity):
     def download(name):
         return f'[{name}](https://github.com/{repository}/releases/download/{tag}/{quote(name, safe="")})'
     single = len(rows) == 1
-    notes = (('Onyx Android 17 / GKI 6.18. ' if single else 'Onyx Android 17 / GKI 6.18 with '
-              + ' and '.join(f'**{row["label"]}**' for row in rows) + ' kernels. ')
-             + 'Each download includes modules built for that exact kernel.\n\n'
-             '| Variant | TCP default | Full recovery installer | SUSFS |\n'
-             '| --- | --- | --- | --- |\n')
-    for row in rows:
-        downloads = row['downloads']
-        tcp = row['profile'].get('configs', {}).get('CONFIG_DEFAULT_TCP_CONG', row['id']).strip('"')
+    if single:
+        row, downloads = rows[0], rows[0]['downloads']
         full = download(downloads['full_recovery']) if downloads.get('full_recovery') else 'unavailable'
-        susfs = ('Built into kernel' if variant_assets.susfs_builtin(row)
-                 else download(downloads['susfs_module']) if downloads.get('susfs_module')
-                 else 'unavailable')
-        notes += f'| {row["label"]} | {tcp} | {full} | {susfs} |\n'
-    notes += '\nThe complete ' + download('release.json') + (' lists its features and checksums.\n' if single else ' lists both variants, features and checksums.\n')
+        notes = (f'Onyx Android {ANDROID} / GKI {KERNEL} with matching modules.\n\n'
+                 f'**Install from recovery:** {full}\n\n'
+                 'It installs to the slot you are not using, so your current system stays as a fallback. '
+                 'When that is not possible, it says why and updates the slot in use.\n\n'
+                 '<details>\n<summary>Features and build details</summary>\n\n')
+    else:
+        notes = (f'Onyx Android {ANDROID} / GKI {KERNEL} with '
+                 + ' and '.join(f'**{row["label"]}**' for row in rows) + ' kernels. '
+                 'Each download includes modules built for that exact kernel.\n\n'
+                 '| Variant | TCP default | Full recovery installer | SUSFS |\n'
+                 '| --- | --- | --- | --- |\n')
+        for row in rows:
+            downloads = row['downloads']
+            tcp = row['profile'].get('configs', {}).get('CONFIG_DEFAULT_TCP_CONG', row['id']).strip('"')
+            full = download(downloads['full_recovery']) if downloads.get('full_recovery') else 'unavailable'
+            susfs = ('Built into kernel' if variant_assets.susfs_builtin(row)
+                     else download(downloads['susfs_module']) if downloads.get('susfs_module')
+                     else 'unavailable')
+            notes += f'| {row["label"]} | {tcp} | {full} | {susfs} |\n'
+        notes += '\nThe complete ' + download('release.json') + ' lists both variants, features and checksums.\n'
     for row in rows:
-        notes += f'\n<details>\n<summary>{row["label"]}: features and tuning</summary>\n\n'
+        if not single:
+            notes += f'\n<details>\n<summary>{row["label"]}: features and tuning</summary>\n\n'
         notes += f'Kernel: `{row["kernel_release"]}`. ROM archive: ' + download(row['downloads']['rom_integration']) + '.\n\n'
         notes += ', '.join(row['features']) + '.\n\n'
         notes += '```json\n' + json.dumps(row['profile'], indent=2, sort_keys=True) + '\n```\n\n</details>\n'
     notes += ('\nUse ' + ('the' if single else 'one variant’s') + ' matched kernel and modules together. The full recovery ZIP supports '
               'the existing compatible Onyx ROM layouts and reviewed 6.6 migration, retaining ROM ramdisks '
               'and applying the existing backup/readback/rollback checks. Kernel-only AnyKernel3 ZIPs '
-              'require modules already matching the target variant.\n\n'
+              'require the matching modules to be installed already.\n\n'
               + ('The build' if single else 'Both profiles') + ' passed source replay, complete module inventory, import CRC, configuration, '
               'feature build gates, hashes and device-tree verification. Feature build gates do not '
               'establish on-device performance, container, root-hiding or USB behavior. '
@@ -301,7 +311,7 @@ def release_notes(repository, identity):
     url = f'https://github.com/{repository}/actions/runs/{run_id}'
     version = asset_format(identity)
     notes = (
-        'Automatically built **Onyx GKI 6.18 for Android 17**, '
+        f'Automatically built **Onyx GKI {KERNEL} for Android {ANDROID}**, '
         f'KernelSU Next dev, and all **{identity["modules"]} Onyx platform modules**.\n\n'
     )
     if identity.get('full_recovery') or identity.get('installers'):
@@ -324,7 +334,7 @@ def release_notes(repository, identity):
     if identity.get('installers'):
         ak, wlan, *external = installer_assets.names(identity['kernel_release'], version)
         notes += (
-            f'- `{ak}` — AnyKernel3 kernel update for Onyx with matching Android 17 / 6.18 modules. '
+            f'- `{ak}` — AnyKernel3 kernel update for Onyx with matching Android {ANDROID} / {KERNEL} modules. '
             'Checks installed DLKM and vendor-ramdisk module CRCs before writing boot.\n'
             f'- `{wlan}` — KernelSU Next/Magisk internal WCN7750 monitor-mode and frame-injection module. '
             'Install after booting the matching kernel, then reboot.\n'
@@ -337,7 +347,7 @@ def release_notes(repository, identity):
             )
         notes += (
             '\n'
-            'A kernel-only ZIP cannot migrate a 6.6 ROM or a different KMI generation to 6.18. '
+            f'A kernel-only ZIP cannot migrate a 6.6 ROM or a different KMI generation to {KERNEL}. '
             + ('Use the complete recovery ZIP for compatible layouts. ' if identity.get('full_recovery') else
                'Use the matched ROM/module migration procedure for that transition. ') +
             '`installers.json` binds the manager and kernel installers to the verified build inputs.\n'

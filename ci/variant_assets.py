@@ -1,6 +1,6 @@
 """Matched variant bundle identities and unique public download filenames."""
 import re
-from release_naming import RELEASE_VARIANTS, VARIANT_ASSET_FORMAT, VARIANTS, archive_name, variant_filename, timestamp_options
+from release_naming import LEGACY_VARIANTS, RELEASE_VARIANTS, VARIANT_ASSET_FORMAT, archive_name, kernel_suffix, variant_filename, timestamp_options
 
 
 SHARED = ('source_revision', 'common_revision', 'kernelsu_revision', 'run_id', 'run_attempt',
@@ -40,8 +40,8 @@ def rows(identity):
     values = identity.get('variants')
     if (not isinstance(values, list)
             or any(not isinstance(value, dict) for value in values)
-            or [value.get('id') for value in values] not in (list(RELEASE_VARIANTS), list(VARIANTS))):
-        raise ValueError('Release requires the balanced variant, or both variants of an older release')
+            or [value.get('id') for value in values] not in (list(RELEASE_VARIANTS), list(LEGACY_VARIANTS))):
+        raise ValueError('Release requires the current kernel, or both variants of an older release')
     releases, roots = set(), set()
     for value in values:
         if value.get('asset_format') != VARIANT_ASSET_FORMAT:
@@ -50,7 +50,7 @@ def rows(identity):
             raise ValueError('Variants must share exact build and source revisions')
         release, root = value.get('kernel_release'), value.get('artifact_root')
         timestamp_options(value)
-        if (not isinstance(release, str) or not release.endswith('-onyx-' + value['id'])
+        if (not isinstance(release, str) or not release.endswith(kernel_suffix(value['id']))
                 or release in releases or not isinstance(root, str) or root in roots):
             raise ValueError('Variant kernel releases and artifact roots must be distinct')
         if (not isinstance(value.get('features'), list)
@@ -61,11 +61,11 @@ def rows(identity):
             raise ValueError('Variant feature/profile metadata is incomplete')
         releases.add(release)
         roots.add(root)
-    # Retain the balanced identity aliases for old consumers, binding them to
+    # Retain the top-level identity aliases for old consumers, binding them to
     # the first complete variant rather than allowing independently supplied values.
     for key in ('kernel_release', 'artifact_root', 'modules'):
         if identity.get(key) != values[0].get(key):
-            raise ValueError('Legacy release aliases differ from the balanced variant')
+            raise ValueError('Release aliases differ from the first variant')
     return values
 
 

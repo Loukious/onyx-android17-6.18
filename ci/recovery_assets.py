@@ -13,6 +13,7 @@ import tarfile
 import tempfile
 
 import installer_assets
+from target import KERNEL
 import release_naming
 import variant_assets
 
@@ -25,9 +26,9 @@ def names(release, asset_format=1, variant=None, timestamp=None, *, timestamp_su
     installer_assets.names(release, asset_format, variant, timestamp, timestamp_suffix=timestamp_suffix)
     if asset_format == 3:
         return [release_naming.variant_filename(variant, name, timestamp, timestamp_suffix=timestamp_suffix)
-                for name in ('GKI-6.18-Full-Recovery-Installer.zip', 'full-recovery.json')]
+                for name in (f'GKI-{KERNEL}-Full-Recovery-Installer.zip', 'full-recovery.json')]
     if asset_format == 2:
-        return ['Onyx-GKI-6.18-Full-Recovery-Installer.zip', 'full-recovery.json']
+        return [f'Onyx-GKI-{KERNEL}-Full-Recovery-Installer.zip', 'full-recovery.json']
     return [f'Onyx-Complete-{release}.zip', 'full-recovery.json']
 
 

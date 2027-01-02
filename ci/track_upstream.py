@@ -11,11 +11,11 @@ import xml.etree.ElementTree as ET
 
 import kernel_toolchains
 import kernelsu_lock
+from target import KERNEL, TRACK
 import wifi_imports
 
 ROOT = Path(__file__).resolve().parents[1]
 PORT = Path(os.environ.get('KONOHA_SOURCE_ROOT', ROOT)) / 'port'
-TRACK = json.loads((ROOT / 'ci/upstream.json').read_text())
 
 
 def git(repo, *args):
@@ -103,8 +103,8 @@ def update(repo, revision):
         raise ValueError('Updater source does not match detected revision')
     makefile = git(repo, 'show', revision + ':Makefile')
     fields = dict(re.findall(r'^(VERSION|PATCHLEVEL|SUBLEVEL)\s*=\s*(\d+)\s*$', makefile, re.M))
-    if (fields.get('VERSION'), fields.get('PATCHLEVEL')) != ('6', '18'):
-        raise ValueError('Refusing a kernel outside Linux 6.18')
+    if (fields.get('VERSION'), fields.get('PATCHLEVEL')) != tuple(KERNEL.split('.')):
+        raise ValueError('Refusing a kernel outside Linux ' + KERNEL)
     pins = json.loads((PORT / 'sources.json').read_text())
     dependency_path = PORT / 'dependency-lock.xml'
     old_dependencies = dependency_path.read_text() if dependency_path.exists() else None

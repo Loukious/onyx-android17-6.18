@@ -9,8 +9,9 @@ import re
 import subprocess
 from urllib.parse import quote
 
+from target import CANDIDATE, KERNEL, TRACK, VERSION
+
 ROOT = Path(__file__).resolve().parents[1]
-TRACK = json.loads((ROOT / 'ci/upstream.json').read_text())
 
 
 def api(path):
@@ -25,7 +26,7 @@ def record_result(repository, kernel, kernelsu, source):
 def promote(repository, branch, source, kernel, kernelsu, run_url, record_state=True, build_attempt=None):
     if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', repository):
         raise ValueError('Invalid repository')
-    if not re.fullmatch(r'upstream/android17-6\.18-lts-[0-9a-f]{12}-[0-9a-f]{12}', branch):
+    if not re.fullmatch(CANDIDATE, branch):
         raise ValueError('Only tracker-created source candidates can be promoted')
     if not all(re.fullmatch('[0-9a-f]{40}', value) for value in (source, kernel, kernelsu)):
         raise ValueError('Promotion requires exact source, kernel and KernelSU Next revisions')
@@ -47,8 +48,8 @@ def promote(repository, branch, source, kernel, kernelsu, run_url, record_state=
     pins = json.loads(base64.b64decode(content['content']))
     if pins['common']['revision'] != kernel:
         raise ValueError('Built kernel does not match candidate source pins')
-    if not re.fullmatch(r'6\.18\.\d+', pins['common']['kernel']):
-        raise ValueError('Candidate is outside Linux 6.18')
+    if not re.fullmatch(VERSION, pins['common']['kernel']):
+        raise ValueError('Candidate is outside Linux ' + KERNEL)
     base = api(prefix + '/git/ref/heads/' + TRACK['source_branch'])['object']['sha']
     if base == source:
         return {'status': 'Verified candidate already accepted; release can recover',

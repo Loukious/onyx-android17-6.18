@@ -22,7 +22,7 @@ class CachedWorkflowTests(unittest.TestCase):
 
     def test_compiler_uses_resolved_pins_on_its_own_runner(self):
         compile = job('compile')
-        self.assertIn('variant: [balanced]', compile)
+        self.assertIn('variant: [default]', compile)
         self.assertIn('fail-fast: false', compile)
         self.assertIn('ref: ${{ needs.resolve.outputs.source_revision }}', compile)
         self.assertIn('ref: ${{ needs.resolve.outputs.automation_revision }}', compile)
@@ -38,7 +38,7 @@ class CachedWorkflowTests(unittest.TestCase):
         self.assertNotIn('restore-keys:', source + toolchain)
         self.assertLess(compile.index('Verify restored pins'), compile.index('Sync locked kernel'))
         self.assertIn('--reference "$RUNNER_TEMP/onyx-reference"', compile)
-        self.assertEqual(compile.count("if: matrix.variant == 'balanced' && steps."), 4)
+        self.assertEqual(compile.count("if: matrix.variant == 'default' && steps."), 4)
         self.assertLess(compile.index('Sync locked kernel'), compile.index('Verify real shallow repo reference behavior'))
         self.assertIn('test_pinned_repo.py', compile)
 
