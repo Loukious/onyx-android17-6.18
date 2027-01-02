@@ -95,7 +95,9 @@ slot_available() {
     reason=
     : > "$work/slot-targets.tsv"
     bootctl=$(command -v bootctl 2>/dev/null) || { reason='this recovery cannot switch slots (no bootctl)'; return 1; }
-    [ "$(bctl get-number-slots)" = 2 ] && [ "$(bctl get-current-slot)" = "$slot_number" ] || {
+    # Not get-number-slots: OrangeFox's extra "boot" link makes it answer 3.
+    [ "$(bctl get-suffix "$slot_number")" = "$slot" ] && [ "$(bctl get-suffix "$other_number")" = "$other" ] &&
+        [ "$(bctl get-current-slot)" = "$slot_number" ] || {
         reason='the boot control service did not confirm the running slot'; return 1; }
     [ "$(bctl get-active-boot-slot)" = "$slot_number" ] || die 'Another slot is already selected for the next boot. Reboot first, then install.'
     "$ENGINE" slot-check "$super" "$slot" "$work" > "$work/slot-check.txt" 2>&1 || {

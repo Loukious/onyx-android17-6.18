@@ -48,7 +48,8 @@ if tool=='bootctl':
     if not mode.startswith('slot_'): sys.exit(70)
     slots=state.setdefault('slots',{'active':0,'unbootable':[]})
     command=args[0]
-    if command=='get-number-slots': print(2)
+    if command=='get-number-slots': print(3) # As OrangeFox answers on Onyx.
+    elif command=='get-suffix': print('_a' if mode=='slot_wrong_names' else ('_a','_b')[int(args[1])])
     elif command=='get-current-slot': print(0)
     elif command=='get-active-boot-slot': print(1 if mode=='slot_already_switched' else slots['active'])
     elif command=='set-slot-as-unbootable':
@@ -268,7 +269,8 @@ for p in (package/'tools').iterdir(): p.chmod(0o755)
         slots=state.get('slots',{})
         statics=('dtbo','vendor_boot','recovery','boot')
         in_place={'slot_firmware_differs':'firmware modem differs between slots','slot_partition_missing':'recovery_b is missing',
-                  'slot_layout_unsupported':'live mapping: system_b','slot_no_space':'free super storage'}
+                  'slot_layout_unsupported':'live mapping: system_b','slot_no_space':'free super storage',
+                  'slot_wrong_names':'did not confirm the running slot'}
         if mode in in_place:
             # The other slot is unusable: update the running one, as before.
             self.assertEqual(result.returncode,0,text)
@@ -306,7 +308,7 @@ for p in (package/'tools').iterdir(): p.chmod(0o755)
     def test_slot_installation_switches_last_and_keeps_the_running_slot(self): self.run_fixture('slot_success')
 
     def test_unusable_other_slot_falls_back_without_touching_it(self):
-        for mode in ('slot_firmware_differs','slot_partition_missing','slot_layout_unsupported','slot_no_space'):
+        for mode in ('slot_firmware_differs','slot_partition_missing','slot_layout_unsupported','slot_no_space','slot_wrong_names'):
             with self.subTest(mode=mode): self.run_fixture(mode)
 
     def test_failed_slot_installation_keeps_the_running_slot_active(self):

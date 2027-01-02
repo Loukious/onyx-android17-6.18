@@ -49,6 +49,10 @@ If a step fails, the running slot stays active and unchanged. To return to the
 previous kernel later, select the previous slot in recovery or run
 `fastboot set_active a` (or `b`). Whatever was in the other slot is replaced.
 
+Flashing or resizing a logical partition in `fastbootd` afterwards copies one
+slot's partition table over the other. The other slot then no longer boots, so
+install this package again if you want that fallback back.
+
 The installer updates the running slot instead, and says why, when recovery has
 no working `bootctl`, firmware such as the modem differs between slots, the
 other slot is in use, or `super` lacks free space. Installed partition sizes
