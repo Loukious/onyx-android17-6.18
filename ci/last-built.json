@@ -1,6 +1,6 @@
 {
   "common_revision": "9a2b741e393318774a1b39b2dbc293e0415e9219",
-  "kernelsu_revision": "cf82e4a3c4f5080588c4a50efc6b23b7d33e3ec1",
-  "source_revision": "fc3ed24bc126d6f5ae71ae35b8ece1f87b7190f1",
-  "release_tag": "gki-6.18.70-sfc3ed24bc126-kcf82e4a3c4f5"
+  "kernelsu_revision": "542647bed75c043fcd327309e55eec13659f9fe4",
+  "source_revision": "9a9f120c8f8c7038024c706963de41724400d21c",
+  "release_tag": "gki-6.18.70-s9a9f120c8f8c-k542647bed75c"
 }
