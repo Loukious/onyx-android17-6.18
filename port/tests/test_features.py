@@ -146,7 +146,7 @@ class FeatureReplayTests(unittest.TestCase):
             self.assertFalse((root / 'receipt').exists())
 
 
-RELEASE = '6.18.63-android17-6-maybe-dirty-4k-onyx-balanced'
+RELEASE = '6.18.63-android17-6-maybe-dirty-4k-onyx'
 
 
 def core_elf(release=RELEASE, crc=0x12345678, broken_symbols=False,
@@ -188,7 +188,7 @@ BUILTIN_SYMBOLS = ('susfs_init', 'susfs_add_sus_path', 'susfs_add_sus_kstat',
 
 
 class FeatureArtifactTests(unittest.TestCase):
-    def fixture(self, root, variant='balanced'):
+    def fixture(self, root, variant='default'):
         artifact = root / 'artifact'
         (artifact / 'gki').mkdir(parents=True)
         (artifact / 'inputs').mkdir()
@@ -217,7 +217,7 @@ class FeatureArtifactTests(unittest.TestCase):
                 {'CONFIG_KSU': 'y', **features.required_config(variant)}.items()))
             selected = features.profile(variant)
             receipt = features.verify_builtin(artifact / 'gki')
-        report = {'variant': selected, 'kernel_release': RELEASE.replace('balanced', variant),
+        report = {'variant': selected, 'kernel_release': RELEASE + ('' if variant == 'default' else '-' + variant),
                   'kernelsu_next': pin,
                   'core_import_admission_validation': verify_vendor_core_imports(
                       [artifact / 'platform/vendor.ko'], artifact / 'gki/vmlinux'),
@@ -229,7 +229,7 @@ class FeatureArtifactTests(unittest.TestCase):
             return features.verify_artifact(artifact, report)
 
     def test_both_profiles_verify_builtin_provenance_without_an_addon_or_runtime_claim(self):
-        for variant in ('balanced', 'performance'):
+        for variant in ('default', 'performance'):
             with self.subTest(variant=variant), tempfile.TemporaryDirectory() as temporary:
                 artifact, report, inputs = self.fixture(Path(temporary), variant)
                 lock = json.loads((inputs / 'lock.json').read_text())['susfs']

@@ -95,7 +95,7 @@ def main():
                         help="Reuse Kleaf's supported incremental OUT_DIR cache")
     parser.add_argument("--qdss-diagnostic", action="store_true",
                         help="temporarily apply reviewed opt-in AMBA/QDSS logging")
-    parser.add_argument("--variant", choices=("balanced", "performance"), default="balanced")
+    parser.add_argument("--variant", choices=("default", "performance"), default="default")
     parser.add_argument("--output-root", type=Path, help="Place Bazel outputs on a separate build drive")
     parser.add_argument("--artifact-root", type=Path, help="Place verified build artifacts on a separate drive")
     parser.add_argument("--bazel-batch", action="store_true", help="Use a fresh Bazel process with the compilation cache")

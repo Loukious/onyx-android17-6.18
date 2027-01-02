@@ -39,7 +39,7 @@ def safe(root, name):
 
 def manifest():
     data = json.loads((INPUTS / 'manifest.json').read_text())
-    if data.get('format') != 1 or [p['id'] for p in data['profiles']] != ['balanced', 'performance']:
+    if data.get('format') != 1 or [p['id'] for p in data['profiles']] != ['default', 'performance']:
         raise ValueError('Invalid kernel feature manifest')
     return data
 
@@ -265,7 +265,8 @@ def verify_artifact(artifact, report):
     for name, value in required_config(variant).items():
         if actual.get(name, 'n') != value:
             raise ValueError('Required kernel feature selection differs: ' + name)
-    if not report['kernel_release'].endswith('-4k-onyx-' + variant):
+    suffix = profile(variant)['profile']['configs']['CONFIG_LOCALVERSION'].strip('"')
+    if not report['kernel_release'].endswith(suffix):
         raise ValueError('Kernel release does not identify the selected variant')
     for path in INPUTS.rglob('*'):
         if path.is_file() and path.suffix != '.pyc' and '__pycache__' not in path.parts:

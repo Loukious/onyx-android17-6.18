@@ -17,11 +17,11 @@ Conflicting upstream updates stop the tracker and preserve the accepted source.
 
 | Profile | Configuration | TCP default | Kernel suffix |
 | --- | --- | --- | --- |
-| Balanced | Existing tuning defaults | CUBIC | `-4k-onyx-balanced` |
+| Default | Existing tuning defaults | CUBIC | `-4k-onyx` |
 | Performance | Applicable, reviewed performance tuning | BBRv3 | `-4k-onyx-performance` |
 
-Releases include only Balanced, as a complete, matched kernel/module set with
-installers. Releases up to 2027-01-01 also included Performance; it had no measured
+Releases include only the default profile, as a complete, matched kernel/module set with
+installers. Releases up to 2027-01-01 called it Balanced and also included Performance; that one had no measured
 benefit and remains a local build option. `release.json` contains a `variants` array
 with the profile's features, tuning description, kernel release, revisions, download
 names and checksums. Publication requires the build and artifact checks to pass.
@@ -66,13 +66,13 @@ establish runtime behavior for the new built-in v2.4.0 kernel.
 
 ## Building
 
-Run `port/build.py WORKSPACE --variant balanced` or `--variant performance`.
+Run `port/build.py WORKSPACE --variant default` or `--variant performance`.
 Each build uses its own variant identifier and matched module vermagic.
 `--output-root`, `--artifact-root` and `--cache-dir` can place large generated
 files on a separate build drive.
 `--bazel-batch` starts a fresh build process while retaining compiled objects,
 which avoids rescanning the previous profile's large configuration trees.
-Source-ROM builds default to Balanced; use
+Source-ROM builds use the default profile; use
 `port/rom/build.py --variant performance` or `ONYX_KERNEL_VARIANT=performance`
 for the source build adapter. See [Droidspaces setup and validation](DROIDSPACES.md)
 and `kernel-addons.json` for the individual source/tuning adaptations.

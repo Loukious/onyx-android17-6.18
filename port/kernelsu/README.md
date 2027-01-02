@@ -23,7 +23,7 @@ source snapshot and receipt.
 The recipe compiles SUSFS v2.4.0 into `common/fs` using WildKernels' Android 17 / 6.18
 integration at `2e82dcc4aabd`. `../features/lock.json` pins its source, kernel
 patch and local compatibility adaptations independently of the KernelSU fork.
-Balanced and Performance both enable the built-in implementation. No SUSFS
+The default and Performance profiles both enable the built-in implementation. No SUSFS
 LKM or loader addon ZIP is needed; an optional compatible sidex15 module can
 configure hiding rules. Feature verification checks source hashes, configuration,
 linked kernel entry points and the exact recorded source pins.

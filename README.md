@@ -9,7 +9,7 @@ The current integration uses the synchronized
 [`pershoot/KernelSU-Next` `dev-susfs` fork](https://github.com/pershoot/KernelSU-Next/tree/dev-susfs)
 with built-in **SUSFS v2.4.0** from WildKernels' Android 17 / 6.18 integration.
 
-Releases contain one kernel, [Balanced](port/features/README.md), with matched
+Releases contain [one kernel](port/features/README.md) with matched
 modules, installers and independently locked KernelSU Next and SUSFS inputs. A
 Performance profile with different tuning defaults can still be built locally. The recipe compiles SUSFS into the kernel and needs no SUSFS
 loader addon ZIP. A compatible optional
@@ -223,12 +223,26 @@ inventory, validation results and output hashes for the ROM being packaged.
 
 [GitHub releases](https://github.com/Loukious/onyx-android17-6.18/releases) include:
 
-- **AnyKernel3 installer ZIP**: recovery installer for the kernel.
-- `nethunter-wlan-injection-<kernel-release>.zip`: optional KernelSU Next/Magisk module
-  containing the matching internal WCN7750 monitor-mode/frame-injection driver.
-- **GKI and modules archive** (`.tar.gz`): complete outputs for ROM integration;
-  this archive is not directly flashable.
-- `SHA256SUMS`, `release.json` and `installers.json`: checksums and exact build inputs.
+- **`Onyx-GKI-6.18-Full-Recovery-Installer-<date>-<time>.zip`**: the normal way to
+  install. It adds the kernel, matching modules and device trees to your current ROM.
+- `Onyx-GKI-6.18-AnyKernel3-…zip`: kernel only. It needs the same build's modules
+  to be installed already.
+- `Onyx-NetHunter-Internal-WiFi-KSU-Module-…zip` and
+  `Onyx-NetHunter-External-WiFi-KSU-Module-…zip`: optional KernelSU Next/Magisk modules
+  for monitor mode, frame injection and USB Wi-Fi adapters.
+- `Onyx-GKI-6.18-ROM-Integration-…tar.gz`: complete outputs for ROM builders; not flashable.
+- `SHA256SUMS` and `release.json`: checksums and exact build inputs.
+
+### Install with the recovery ZIP
+
+Flash it in a custom recovery such as OrangeFox, or with `adb sideload`. When it can, it
+installs to the slot you are not using, sizes the driver partitions to fit, and switches
+slots last, so your current system stays as a fallback. Otherwise it says why and updates
+the slot in use after backing it up. Anything it does not recognise stops it before
+writing. See the [installer guide](https://github.com/Loukious/onyx-android17-6.18/blob/ci/ci/recovery/README.md).
+
+Afterwards, avoid flashing or resizing logical partitions in `fastbootd`: that can
+overwrite the other slot's partition table and remove the fallback.
 
 ### Update an existing matched 6.18 installation
 

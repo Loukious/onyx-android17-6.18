@@ -99,13 +99,13 @@
   },
   "profiles": [
     {
-      "id": "balanced",
-      "label": "Balanced",
+      "id": "default",
+      "label": "Default",
       "features": [],
       "profile": {
         "configs": {
           "CONFIG_ONYX_PERFORMANCE": "n",
-          "CONFIG_LOCALVERSION": "\"-4k-onyx-balanced\"",
+          "CONFIG_LOCALVERSION": "\"-4k-onyx\"",
           "CONFIG_DEFAULT_TCP_CONG": "\"cubic\"",
           "CONFIG_DEFAULT_CUBIC": "y",
           "CONFIG_DEFAULT_BBR3": "n"

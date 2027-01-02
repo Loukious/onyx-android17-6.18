@@ -190,7 +190,7 @@ def package(source, artifact, destination):
     return receipt
 
 
-def build(source, output, workspace_root, jobs, memory_mb, variant='balanced'):
+def build(source, output, workspace_root, jobs, memory_mb, variant='default'):
     source, output, workspace_root = (p.resolve() for p in (source, output, workspace_root))
     outside_source(source, output, workspace_root)
     if output == workspace_root or output.is_relative_to(workspace_root) or workspace_root.is_relative_to(output):
@@ -240,8 +240,8 @@ if __name__ == '__main__':
     parser.add_argument('--workspace', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=min(os.cpu_count() or 1, 12))
     parser.add_argument('--memory-mb', type=int, default=20000)
-    parser.add_argument('--variant', choices=('balanced', 'performance'),
-                        default=os.environ.get('ONYX_KERNEL_VARIANT', 'balanced'))
+    parser.add_argument('--variant', choices=('default', 'performance'),
+                        default=os.environ.get('ONYX_KERNEL_VARIANT', 'default'))
     args = parser.parse_args()
     if args.jobs < 1 or args.memory_mb < 1024:
         parser.error('Invalid kernel build resource limits')

@@ -125,7 +125,7 @@ class Tests(unittest.TestCase):
             for name in ('gki', 'platform', 'platform-addon', 'inputs'):
                 (artifact / name).mkdir(parents=True, exist_ok=True)
             (artifact / 'gki/modules.builtin').write_text('')
-            (artifact / 'gki/kernel.release').write_text('6.18.63-android17-6-maybe-dirty-4k-onyx-balanced\n')
+            (artifact / 'gki/kernel.release').write_text('6.18.63-android17-6-maybe-dirty-4k-onyx\n')
             (artifact / 'inputs/modules.json').write_text('[]')
             (artifact / 'platform-addon/susfs_guard_lkm.ko').write_bytes(b'matched addon')
             with tarfile.open(artifact / 'gki/modules_staging_dir.tar.gz', 'w:gz'):
